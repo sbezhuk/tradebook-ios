@@ -67,6 +67,25 @@ actor APIClient {
         try await request(path: path, method: "POST", body: body, as: responseType)
     }
 
+    func put<Body: Encodable, Response: Decodable>(
+        _ path: String,
+        body: Body,
+        as responseType: Response.Type = Response.self
+    ) async throws -> Response {
+        try await request(path: path, method: "PUT", body: body, as: responseType)
+    }
+
+    func delete(_ path: String) async throws {
+        _ = try await request(path: path, method: "DELETE", body: Optional<EmptyBody>.none, as: EmptyResponse.self)
+    }
+
+    func delete<Response: Decodable>(
+        _ path: String,
+        as responseType: Response.Type = Response.self
+    ) async throws -> Response {
+        try await request(path: path, method: "DELETE", body: Optional<EmptyBody>.none, as: responseType)
+    }
+
     private func request<Body: Encodable, Response: Decodable>(
         path: String,
         method: String,
@@ -123,6 +142,10 @@ actor APIClient {
             throw APIError.serverError(statusCode: httpResponse.statusCode, message: message)
         }
 
+        if httpResponse.statusCode == 204 || data.isEmpty, Response.self == EmptyResponse.self {
+            return EmptyResponse() as! Response
+        }
+
         do {
             return try decoder.decode(Response.self, from: data)
         } catch {
@@ -140,3 +163,4 @@ actor APIClient {
 }
 
 private struct EmptyBody: Encodable {}
+private struct EmptyResponse: Decodable {}

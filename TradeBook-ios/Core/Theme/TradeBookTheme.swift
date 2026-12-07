@@ -117,4 +117,13 @@ extension Color {
             opacity: alpha
         )
     }
+
+    init(hexString: String, fallback: Color = Color(hex: 0xC49BFF)) {
+        let cleaned = hexString.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        guard cleaned.count == 6, let value = UInt(cleaned, radix: 16) else {
+            self = fallback
+            return
+        }
+        self.init(hex: value)
+    }
 }

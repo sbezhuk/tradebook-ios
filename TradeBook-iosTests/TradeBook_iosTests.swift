@@ -100,6 +100,107 @@ struct TradeBook_iosTests {
         #expect(store.isAuthenticated == true)
         #expect(store.currentUser?.username == "trader")
     }
+
+    @Test func decodesAccountListResponse() throws {
+        let json = """
+        {
+          "items": [
+            {
+              "id": 10,
+              "user_id": 1,
+              "name": "Hyperliquid Main",
+              "platform": "HYPERLIQUID",
+              "account_type": "FUTURES",
+              "currency": "USD",
+              "color": "#c49bff",
+              "is_default": true,
+              "created_at": "2026-01-01T00:00:00Z",
+              "trades_count": 12,
+              "open_trades": 2,
+              "total_pnl": 450.5,
+              "trade_pnl": 460.0,
+              "funding_pnl": -9.5,
+              "total_deposits": 1000.0,
+              "current_balance": 1450.5
+            }
+          ],
+          "total": 1
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let response = try decoder.decode(AccountListResponse.self, from: json)
+
+        #expect(response.total == 1)
+        #expect(response.items.first?.name == "Hyperliquid Main")
+        #expect(response.items.first?.currentBalance == 1450.5)
+        #expect(response.items.first?.platformDisplay == "Hyperliquid")
+    }
+
+    @MainActor
+    @Test func accountsStoreAggregatesAndSwitchesAccounts() async {
+        let mock = MockAccountService()
+        let store = AccountsStore(accountService: mock)
+        store.selectAccount(nil)
+
+        await store.loadAccounts()
+
+        #expect(store.accounts.count == 2)
+        #expect(store.displayedBalance == 2500.0)
+        #expect(store.displayedPnl == 300.0)
+        #expect(store.displayedOpenTradesCount == 3)
+
+        store.selectAccount(2)
+        #expect(store.activeAccount?.name == "OKX Spot")
+        #expect(store.displayedBalance == 1000.0)
+        #expect(store.displayedOpenTradesCount == 1)
+    }
+}
+
+@MainActor
+private final class MockAccountService: AccountServiceProtocol {
+    func getAccounts() async throws -> AccountListResponse {
+        AccountListResponse(
+            items: [
+                TradingAccount(
+                    id: 1, userId: 1, name: "HL Main", platform: "HYPERLIQUID",
+                    accountType: "FUTURES", currency: "USD", color: "#c49bff",
+                    isDefault: true, createdAt: "2026-01-01T00:00:00Z",
+                    tradesCount: 10, openTrades: 2, totalPnl: 250.0,
+                    tradePnl: 250.0, fundingPnl: 0, totalDeposits: 1250.0, currentBalance: 1500.0
+                ),
+                TradingAccount(
+                    id: 2, userId: 1, name: "OKX Spot", platform: "OKX",
+                    accountType: "SPOT", currency: "USD", color: "#60a5fa",
+                    isDefault: false, createdAt: "2026-01-02T00:00:00Z",
+                    tradesCount: 5, openTrades: 1, totalPnl: 50.0,
+                    tradePnl: 50.0, fundingPnl: 0, totalDeposits: 950.0, currentBalance: 1000.0
+                ),
+            ],
+            total: 2
+        )
+    }
+
+    func createAccount(_ request: AccountCreateRequest) async throws -> TradingAccount {
+        TradingAccount(
+            id: 3, userId: 1, name: request.name, platform: request.platform,
+            accountType: request.accountType, currency: request.currency, color: request.color,
+            isDefault: request.isDefault, createdAt: "2026-01-03T00:00:00Z",
+            tradesCount: 0, openTrades: 0, totalPnl: 0,
+            tradePnl: 0, fundingPnl: 0, totalDeposits: 0, currentBalance: 0
+        )
+    }
+
+    func updateAccount(id: Int, request: AccountUpdateRequest) async throws -> TradingAccount {
+        fatalError("Unused")
+    }
+
+    func deleteAccount(id: Int, deleteData: Bool) async throws {}
+
+    func clearAccountTrades(accountId: Int) async throws -> DeleteTradesResponse {
+        DeleteTradesResponse(deletedCount: 0)
+    }
 }
 
 @MainActor

@@ -9,7 +9,7 @@ struct ContentView: View {
             if authStore.isCheckingSession {
                 SessionLoadingView()
             } else if let user = authStore.currentUser {
-                AuthenticatedPlaceholderView(
+                MainTabView(
                     user: user,
                     themeManager: themeManager,
                     onLogout: { authStore.logout() }
