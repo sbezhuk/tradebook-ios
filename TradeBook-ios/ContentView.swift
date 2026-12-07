@@ -1,55 +1,48 @@
-//
-//  ContentView.swift
-//  TradeBook-ios
-//
-//  Created by Stepan Bezhuk on 07.12.2026.
-//
-
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var authStore = AuthStore()
+    @State private var themeManager = ThemeManager()
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
+        Group {
+            if authStore.isCheckingSession {
+                SessionLoadingView()
+            } else if let user = authStore.currentUser {
+                AuthenticatedPlaceholderView(
+                    user: user,
+                    themeManager: themeManager,
+                    onLogout: { authStore.logout() }
+                )
+            } else {
+                AuthView(authStore: authStore, themeManager: themeManager)
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
+        }
+        .preferredColorScheme(themeManager.mode.colorScheme)
+        .task {
+            await authStore.restoreSession()
         }
     }
+}
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
+private struct SessionLoadingView: View {
+    @Environment(\.colorScheme) private var colorScheme
 
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+    var body: some View {
+        let palette = TradeBookTheme.palette(for: colorScheme)
+
+        ZStack {
+            AuthBackgroundView()
+
+            VStack(spacing: 14) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.title.weight(.bold))
+                    .foregroundStyle(palette.accentText)
+                    .frame(width: 58, height: 58)
+                    .background(palette.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+                ProgressView()
+                    .tint(palette.accent)
             }
         }
     }
@@ -57,5 +50,4 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
 }
