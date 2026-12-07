@@ -17,7 +17,7 @@ struct TradeRowCard: View {
             return palette.secondaryText
         }()
 
-        GlassPanel(cornerRadius: 18) {
+        GlassPanel(cornerRadius: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 // Top Row: Symbol + Direction/Status | PnL + ROI%
                 HStack(alignment: .top, spacing: 10) {
@@ -102,7 +102,8 @@ struct TradeRowCard: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
         }
     }
 
