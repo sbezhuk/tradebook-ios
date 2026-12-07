@@ -14,113 +14,107 @@ struct TradesJournalView: View {
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
+        let accountMap = Dictionary(uniqueKeysWithValues: accountsStore.accounts.map { ($0.id, $0) })
 
-        ZStack {
-            AuthBackgroundView()
+        NavigationStack {
+            ZStack {
+                AuthBackgroundView()
 
-            ScrollView {
-                VStack(spacing: 14) {
-                    // Header with Account Switcher & New Trade CTA
-                    HStack {
-                        AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
-                        Spacer()
-                        Button {
-                            isCreatingTrade = true
-                        } label: {
-                            Label("Нова угода", systemImage: "plus")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(palette.accentText)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(palette.accent, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
+                List {
+                    // Horizontal Filter Chips Row
+                    Section {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                marketFilterMenu(palette: palette)
+                                directionFilterMenu(palette: palette)
+                                statusFilterMenu(palette: palette)
+                                sortFilterMenu(palette: palette)
 
-                    // Search bar
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.mutedText)
-
-                        TextField("Пошук за символом (напр. BTC)...", text: $tradesStore.filters.symbol)
-                            .font(.subheadline)
-                            .foregroundStyle(palette.primaryText)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .submitLabel(.search)
-                            .onSubmit {
-                                Task {
-                                    await reload()
-                                }
-                            }
-
-                        if !tradesStore.filters.symbol.isEmpty {
-                            Button("Очистити", systemImage: "xmark.circle.fill") {
-                                tradesStore.filters.symbol = ""
-                                Task {
-                                    await reload()
-                                }
-                            }
-                            .labelStyle(.iconOnly)
-                            .foregroundStyle(palette.mutedText)
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(palette.inputBackground, in: Capsule())
-                    .overlay {
-                        Capsule().strokeBorder(palette.inputBorder, lineWidth: 1)
-                    }
-
-                    // Filter Chips
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            statusFilterMenu(palette: palette)
-                            directionFilterMenu(palette: palette)
-                            marketFilterMenu(palette: palette)
-                            sortFilterMenu(palette: palette)
-
-                            if !tradesStore.filters.isEmpty {
-                                Button("Скинути") {
-                                    tradesStore.resetFilters()
-                                    Task {
-                                        await reload()
+                                if !tradesStore.filters.isEmpty {
+                                    Button("Скинути") {
+                                        tradesStore.resetFilters()
+                                        Task { await reload() }
                                     }
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(palette.errorText)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(palette.errorBackground, in: Capsule())
+                                    .buttonStyle(.plain)
                                 }
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(palette.errorText)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(palette.errorBackground, in: Capsule())
-                                .buttonStyle(.plain)
                             }
+                            .padding(.vertical, 4)
                         }
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
 
                     if let error = tradesStore.errorMessage {
-                        StatusBanner(kind: .error, message: error)
+                        Section {
+                            StatusBanner(kind: .error, message: error)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
                     }
 
                     if tradesStore.isLoading && tradesStore.trades.isEmpty {
-                        ProgressView()
-                            .tint(palette.accent)
-                            .padding(.vertical, 48)
+                        Section {
+                            ProgressView("Завантаження угод...")
+                                .tint(palette.accent)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 48)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
                     } else if tradesStore.trades.isEmpty {
-                        emptyStateCard(palette: palette)
+                        Section {
+                            emptyStateCard(palette: palette)
+                                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
                     } else {
-                        LazyVStack(spacing: 12) {
+                        Section {
                             ForEach(tradesStore.trades) { trade in
-                                let account = trade.accountId.flatMap { id in
-                                    accountsStore.accounts.first { $0.id == id }
-                                }
-                                Button {
+                                let account = trade.accountId.flatMap { accountMap[$0] }
+                                TradeRowCard(
+                                    trade: trade,
+                                    account: account,
+                                    showAccountBadge: accountsStore.accounts.count > 1
+                                )
+                                .contentShape(Rectangle())
+                                .onTapGesture {
                                     selectedTrade = trade
-                                } label: {
-                                    TradeRowCard(trade: trade, account: account)
                                 }
-                                .buttonStyle(.plain)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        Task {
+                                            try? await tradesStore.deleteTrade(id: trade.id)
+                                            await accountsStore.loadAccounts()
+                                        }
+                                    } label: {
+                                        Label("Видалити", systemImage: "trash")
+                                    }
+
+                                    Button {
+                                        editingTrade = trade
+                                    } label: {
+                                        Label("Редагувати", systemImage: "pencil")
+                                    }
+                                    .tint(palette.accent)
+                                }
+                                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                    if trade.isOpen {
+                                        Button {
+                                            closingTrade = trade
+                                        } label: {
+                                            Label("Закрити", systemImage: "checkmark.circle")
+                                        }
+                                        .tint(Color(hex: 0x10B981))
+                                    }
+                                }
                                 .onAppear {
                                     if trade.id == tradesStore.trades.last?.id, tradesStore.hasMore {
                                         Task {
@@ -128,30 +122,56 @@ struct TradesJournalView: View {
                                         }
                                     }
                                 }
+                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                             }
 
                             if tradesStore.isLoadingMore {
                                 ProgressView()
                                     .tint(palette.accent)
+                                    .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
                             }
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .refreshable {
+                    await reload()
+                }
             }
-            .refreshable {
-                await reload()
+            .navigationTitle("Журнал угод")
+            .navigationBarTitleDisplayMode(.large)
+            .searchable(text: $tradesStore.filters.symbol, prompt: "Пошук за символом...")
+            .onSubmit(of: .search) {
+                Task { await reload() }
+            }
+            .onChange(of: tradesStore.filters.symbol) { _, newValue in
+                if newValue.isEmpty {
+                    Task { await reload() }
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Нова угода", systemImage: "plus") {
+                        isCreatingTrade = true
+                    }
+                    .tint(palette.accent)
+                }
             }
         }
         .task(id: accountsStore.activeAccountId) {
             await reload()
         }
         .sheet(item: $selectedTrade) { trade in
-            let account = trade.accountId.flatMap { id in
-                accountsStore.accounts.first { $0.id == id }
-            }
+            let account = trade.accountId.flatMap { accountMap[$0] }
             TradeDetailView(
                 trade: trade,
                 account: account,
@@ -197,24 +217,24 @@ struct TradesJournalView: View {
     }
 
     private func emptyStateCard(palette: TradeBookTheme.Palette) -> some View {
-        GlassPanel(cornerRadius: 24) {
-            VStack(spacing: 14) {
-                Image(systemName: "tray")
-                    .font(.largeTitle)
+        GlassPanel(cornerRadius: 22) {
+            VStack(spacing: 12) {
+                Image(systemName: "line.3.horizontal.decrease.circle")
+                    .font(.title2)
                     .foregroundStyle(palette.accent)
-                    .frame(width: 60, height: 60)
-                    .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .frame(width: 48, height: 48)
+                    .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 Text("Угод не знайдено")
-                    .font(.headline.weight(.bold))
+                    .font(.headline.weight(.semibold))
                     .foregroundStyle(palette.primaryText)
 
                 Text(
                     tradesStore.filters.isEmpty
-                        ? "Додайте першу угоду вручну, щоб почати вести торговий щоденник."
+                        ? "Створіть нову угоду або змініть параметри пошуку чи фільтрації."
                         : "Спробуйте змінити параметри пошуку або скинути фільтри."
                 )
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(palette.secondaryText)
                 .multilineTextAlignment(.center)
 
@@ -222,13 +242,14 @@ struct TradesJournalView: View {
                     isCreatingTrade = true
                 } label: {
                     Label("Додати угоду", systemImage: "plus")
-                        .font(.subheadline.weight(.bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.accentText)
                         .padding(.horizontal, 18)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 10)
                         .background(palette.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .padding(.top, 4)
             }
             .frame(maxWidth: .infinity)
             .padding(28)
@@ -237,7 +258,7 @@ struct TradesJournalView: View {
 
     private func statusFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
-            Button("Усі статуси") {
+            Button("Всі статуси") {
                 tradesStore.filters.status = nil
                 Task { await reload() }
             }
@@ -249,7 +270,7 @@ struct TradesJournalView: View {
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.status?.title ?? "Статус",
+                label: tradesStore.filters.status?.title ?? "Всі статуси",
                 isActive: tradesStore.filters.status != nil,
                 palette: palette
             )
@@ -258,7 +279,7 @@ struct TradesJournalView: View {
 
     private func directionFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
-            Button("Усі напрямки") {
+            Button("Всі сторони") {
                 tradesStore.filters.direction = nil
                 Task { await reload() }
             }
@@ -270,7 +291,7 @@ struct TradesJournalView: View {
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.direction?.title ?? "Напрямок",
+                label: tradesStore.filters.direction?.title ?? "Всі сторони",
                 isActive: tradesStore.filters.direction != nil,
                 palette: palette
             )
@@ -279,7 +300,7 @@ struct TradesJournalView: View {
 
     private func marketFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
-            Button("Усі ринки") {
+            Button("Всі ринки") {
                 tradesStore.filters.market = nil
                 Task { await reload() }
             }
@@ -291,7 +312,7 @@ struct TradesJournalView: View {
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.market?.title ?? "Ринок",
+                label: tradesStore.filters.market?.title ?? "Всі ринки",
                 isActive: tradesStore.filters.market != nil,
                 palette: palette
             )

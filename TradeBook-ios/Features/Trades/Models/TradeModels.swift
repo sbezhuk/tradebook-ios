@@ -195,34 +195,81 @@ struct TradeUpdateRequest: Encodable, Sendable {
 }
 
 enum TradeDateFormatter {
+    private static let isoWithFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoStandard: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private static let isoNoZone: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return f
+    }()
+
     static func parse(_ isoString: String?) -> Date? {
         guard let isoString, !isoString.isEmpty else { return nil }
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFraction.date(from: isoString) {
+        if let date = isoWithFraction.date(from: isoString) {
             return date
         }
-        let standard = ISO8601DateFormatter()
-        standard.formatOptions = [.withInternetDateTime]
-        if let date = standard.date(from: isoString) {
+        if let date = isoStandard.date(from: isoString) {
             return date
         }
-        let fallback = DateFormatter()
-        fallback.locale = Locale(identifier: "en_US_POSIX")
-        fallback.timeZone = TimeZone(secondsFromGMT: 0)
-        fallback.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        return fallback.date(from: isoString)
+        return isoNoZone.date(from: isoString)
     }
 
     static func toISOString(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        return formatter.string(from: date)
+        isoStandard.string(from: date)
     }
 
     static func display(_ isoString: String?) -> String {
         guard let date = parse(isoString) else { return "—" }
         return date.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+enum TradeFormatters {
+    private static let currencyFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.currencyCode = "USD"
+        f.currencySymbol = "$"
+        f.minimumFractionDigits = 2
+        f.maximumFractionDigits = 2
+        return f
+    }()
+
+    static func currency(_ value: Double) -> String {
+        currencyFormatter.string(from: NSNumber(value: value)) ?? String(format: "$%.2f", value)
+    }
+
+    static func signedCurrency(_ value: Double) -> String {
+        let prefix = value >= 0 ? "+" : "-"
+        let formatted = currencyFormatter.string(from: NSNumber(value: abs(value))) ?? String(format: "$%.2f", abs(value))
+        return "\(prefix)\(formatted)"
+    }
+
+    static func price(_ value: Double) -> String {
+        if abs(value) >= 1000 {
+            return String(format: "%.2f", value)
+        } else if abs(value) >= 1 {
+            return String(format: "%.4f", value)
+        }
+        return String(format: "%.6f", value)
+    }
+
+    static func quantity(_ value: Double) -> String {
+        if value == value.rounded() {
+            return String(format: "%.0f", value)
+        }
+        return String(format: "%.4f", value)
     }
 }

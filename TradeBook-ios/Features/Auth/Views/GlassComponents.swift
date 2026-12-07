@@ -31,6 +31,7 @@ struct AuthBackgroundView: View {
                 endRadius: 420
             )
         }
+        .drawingGroup()
         .ignoresSafeArea()
     }
 }
@@ -38,6 +39,7 @@ struct AuthBackgroundView: View {
 struct GlassPanel<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 28
+    var useMaterial: Bool = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -45,20 +47,19 @@ struct GlassPanel<Content: View>: View {
 
         content()
             .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(palette.glassSurface)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                if useMaterial {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(palette.glassSurface)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(palette.glassSurface)
+                }
             }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(palette.glassBorder, lineWidth: 1)
             }
-            .shadow(
-                color: colorScheme == .dark ? .black.opacity(0.45) : Color(hex: 0x581C87).opacity(0.11),
-                radius: 24,
-                x: 0,
-                y: 12
-            )
     }
 }
 

@@ -4,99 +4,101 @@ struct TradeRowCard: View {
     @Environment(\.colorScheme) private var colorScheme
     let trade: Trade
     let account: TradingAccount?
+    let showAccountBadge: Bool
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
-        let isPositive = trade.pnl >= 0
-        let pnlColor = trade.isOpen
-            ? palette.secondaryText
-            : (isPositive ? Color(hex: 0x34D399) : Color(hex: 0xFB7185))
+        let isWin = trade.pnl > 0
+        let isLoss = trade.pnl < 0
+        let pnlColor: Color = {
+            if trade.isOpen { return Color(hex: 0xFBBF24) }
+            if isWin { return palette.accent }
+            if isLoss { return Color(hex: 0xFB7185) }
+            return palette.secondaryText
+        }()
 
-        GlassPanel(cornerRadius: 20) {
-            VStack(spacing: 12) {
+        GlassPanel(cornerRadius: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                // Top Row: Symbol + Direction/Status | PnL + ROI%
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             Text(trade.symbol)
-                                .font(.headline.weight(.bold))
+                                .font(.headline.weight(.semibold))
                                 .foregroundStyle(palette.primaryText)
 
                             directionBadge(palette: palette)
-                            statusBadge(palette: palette)
+
+                            if trade.isOpen {
+                                Text("Відкрита")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Color(hex: 0xFCD34D))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Color(hex: 0xFBBF24).opacity(0.15), in: Capsule())
+                            } else if trade.status.uppercased() == "CANCELLED" {
+                                Text("Скасована")
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(palette.mutedText)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(palette.glassSurfaceSubtle, in: Capsule())
+                            }
                         }
 
-                        HStack(spacing: 6) {
-                            if let account {
-                                HStack(spacing: 4) {
-                                    Circle()
-                                        .fill(Color(hexString: account.color))
-                                        .frame(width: 7, height: 7)
-                                    Text(account.name)
-                                }
-                                Text("•")
-                            }
-                            Text(trade.marketTitle)
-                            Text("•")
+                        HStack(spacing: 5) {
                             Text(TradeDateFormatter.display(trade.entryDate))
+                            if showAccountBadge, let account {
+                                Text("•")
+                                Circle()
+                                    .fill(Color(hexString: account.color))
+                                    .frame(width: 6, height: 6)
+                                Text(account.name)
+                                    .lineLimit(1)
+                            }
                         }
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(palette.mutedText)
                     }
 
-                    Spacer()
+                    Spacer(minLength: 8)
 
-                    VStack(alignment: .trailing, spacing: 3) {
+                    VStack(alignment: .trailing, spacing: 2) {
                         if trade.isOpen {
-                            Text("Відкрита")
+                            Text("в процесі")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color(hex: 0xFBBF24))
+                                .foregroundStyle(Color(hex: 0xFCD34D))
                         } else {
-                            Text(formatSignedCurrency(trade.pnl))
-                                .font(.subheadline.weight(.bold).monospacedDigit())
+                            Text(TradeFormatters.signedCurrency(trade.pnl))
+                                .font(.headline.weight(.bold).monospacedDigit())
                                 .foregroundStyle(pnlColor)
 
                             Text(String(format: "%+.2f%%", trade.pnlPercentage))
-                                .font(.caption2.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(pnlColor.opacity(0.85))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(palette.secondaryText)
                         }
                     }
                 }
 
-                Divider().overlay(palette.divider)
-
-                HStack(spacing: 12) {
-                    priceMetric(label: "Вхід", value: formatPrice(trade.entryPrice), palette: palette)
-
-                    if let exitPrice = trade.exitPrice {
-                        priceMetric(label: "Вихід", value: formatPrice(exitPrice), palette: palette)
+                // Bottom Row: Entry -> Exit | R:R mini progress bar
+                HStack(alignment: .center, spacing: 8) {
+                    HStack(spacing: 4) {
+                        Text(TradeFormatters.price(trade.entryPrice))
+                            .foregroundStyle(palette.secondaryText)
+                        if let exitPrice = trade.exitPrice {
+                            Image(systemName: "arrow.right")
+                                .font(.caption2)
+                                .foregroundStyle(palette.mutedText)
+                            Text(TradeFormatters.price(exitPrice))
+                                .foregroundStyle(palette.secondaryText)
+                        }
                     }
-
-                    priceMetric(label: "Обʼєм", value: formatQuantity(trade.quantity), palette: palette)
+                    .font(.caption.monospacedDigit())
 
                     Spacer()
 
-                    if let rMultiple = trade.rMultiple {
-                        Text(String(format: "%+.2fR", rMultiple))
-                            .font(.caption2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(rMultiple >= 0 ? Color(hex: 0x34D399) : Color(hex: 0xFB7185))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(palette.glassSurfaceSubtle, in: Capsule())
-                    }
-                }
-
-                if !trade.tagList.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(trade.tagList, id: \.self) { tag in
-                                Text("#\(tag)")
-                                    .font(.caption2.weight(.medium))
-                                    .foregroundStyle(palette.accent)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(palette.accentSoftBackground, in: Capsule())
-                            }
-                        }
+                    if let r = trade.rMultiple {
+                        rMultipleBadge(r, palette: palette)
                     }
                 }
             }
@@ -105,73 +107,40 @@ struct TradeRowCard: View {
     }
 
     private func directionBadge(palette: TradeBookTheme.Palette) -> some View {
-        let color = trade.isLong ? Color(hex: 0x10B981) : Color(hex: 0xF43F5E)
-        return HStack(spacing: 3) {
-            Image(systemName: trade.isLong ? "arrow.up.right" : "arrow.down.right")
+        let isLong = trade.isLong
+        let fg = isLong ? palette.accent : Color(hex: 0xFB7185)
+        let bg = isLong ? palette.accentSoftBackground : Color(hex: 0xF43F5E).opacity(0.15)
+
+        return HStack(spacing: 2) {
+            Image(systemName: isLong ? "arrow.up.right" : "arrow.down.right")
             Text(trade.direction.uppercased())
         }
         .font(.caption2.weight(.bold))
-        .foregroundStyle(color)
-        .padding(.horizontal, 7)
+        .foregroundStyle(fg)
+        .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(color.opacity(0.14), in: Capsule())
+        .background(bg, in: Capsule())
     }
 
-    @ViewBuilder
-    private func statusBadge(palette: TradeBookTheme.Palette) -> some View {
-        if trade.isOpen {
-            Text("OPEN")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(Color(hex: 0xFBBF24))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(Color(hex: 0xFBBF24).opacity(0.14), in: Capsule())
-        } else if trade.status.uppercased() == "CANCELLED" {
-            Text("CANCELLED")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(palette.mutedText)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(palette.glassSurfaceSubtle, in: Capsule())
+    private func rMultipleBadge(_ r: Double, palette: TradeBookTheme.Palette) -> some View {
+        let color: Color = r > 0 ? palette.accent : (r < 0 ? Color(hex: 0xFB7185) : palette.mutedText)
+        let progress = r == 0 ? 0.0 : max(0.15, min(abs(r) / 3.0, 1.0))
+
+        return HStack(spacing: 6) {
+            Text(String(format: "%+.2fR", r))
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(color)
+
+            if r != 0 {
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(palette.glassSurfaceSubtle)
+                        .frame(width: 34, height: 4)
+                    Capsule()
+                        .fill(color.opacity(r >= 2 ? 1.0 : 0.75))
+                        .frame(width: 34 * progress, height: 4)
+                }
+            }
         }
-    }
-
-    private func priceMetric(label: String, value: String, palette: TradeBookTheme.Palette) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(palette.mutedText)
-            Text(value)
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(palette.primaryText)
-        }
-    }
-
-    private func formatPrice(_ value: Double) -> String {
-        if abs(value) >= 1000 {
-            return String(format: "$%.2f", value)
-        } else if abs(value) >= 1 {
-            return String(format: "$%.4f", value)
-        }
-        return String(format: "$%.6f", value)
-    }
-
-    private func formatQuantity(_ value: Double) -> String {
-        if value == value.rounded() {
-            return String(format: "%.0f", value)
-        }
-        return String(format: "%.4f", value)
-    }
-
-    private func formatSignedCurrency(_ value: Double) -> String {
-        let prefix = value >= 0 ? "+" : "-"
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "USD"
-        formatter.currencySymbol = "$"
-        formatter.minimumFractionDigits = 2
-        formatter.maximumFractionDigits = 2
-        let formatted = formatter.string(from: NSNumber(value: abs(value))) ?? String(format: "$%.2f", abs(value))
-        return "\(prefix)\(formatted)"
     }
 }
