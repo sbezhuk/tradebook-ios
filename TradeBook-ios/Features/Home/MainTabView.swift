@@ -38,6 +38,7 @@ struct MainTabView: View {
 
     @State private var selectedTab: MainTab = .insights
     @State private var accountsStore = AccountsStore()
+    @State private var tradesStore = TradesStore()
     @State private var isAccountsSheetPresented = false
 
     var body: some View {
@@ -65,11 +66,9 @@ struct MainTabView: View {
             }
 
             Tab(MainTab.trades.title, systemImage: MainTab.trades.systemImage, value: .trades) {
-                ModuleStubView(
-                    title: "Журнал угод",
-                    subtitle: "Список усіх відкритих і закритих угод із фільтрами та пошуком.",
-                    systemImage: "arrow.left.arrow.right",
+                TradesJournalView(
                     accountsStore: accountsStore,
+                    tradesStore: tradesStore,
                     onOpenAccounts: { isAccountsSheetPresented = true }
                 )
             }
@@ -92,6 +91,7 @@ struct MainTabView: View {
                     accountsStore: accountsStore,
                     onOpenAccounts: { isAccountsSheetPresented = true },
                     onLogout: {
+                        tradesStore.reset()
                         accountsStore.reset()
                         onLogout()
                     }

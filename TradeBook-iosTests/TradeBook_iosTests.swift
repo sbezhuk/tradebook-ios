@@ -156,6 +156,103 @@ struct TradeBook_iosTests {
         #expect(store.displayedBalance == 1000.0)
         #expect(store.displayedOpenTradesCount == 1)
     }
+
+    @Test func decodesTradeListResponseAndTags() throws {
+        let json = """
+        {
+          "items": [
+            {
+              "id": 101,
+              "user_id": 1,
+              "account_id": 10,
+              "symbol": "BTC/USDT",
+              "market": "CRYPTO",
+              "direction": "LONG",
+              "status": "CLOSED",
+              "entry_date": "2026-12-01T10:00:00Z",
+              "exit_date": "2026-12-01T14:30:00Z",
+              "entry_price": 95000.0,
+              "exit_price": 96500.0,
+              "quantity": 0.1,
+              "stop_loss": 94000.0,
+              "take_profit": 97000.0,
+              "fees": 5.0,
+              "funding": 0.0,
+              "pnl": 145.0,
+              "pnl_percentage": 1.53,
+              "r_multiple": 1.45,
+              "tags": "breakout, trend",
+              "setup_notes": "Clean breakout",
+              "post_trade_notes": null,
+              "discipline_rating": 5,
+              "followed_rules": true,
+              "chart_url": null,
+              "created_at": "2026-12-01T10:00:00Z",
+              "updated_at": "2026-12-01T14:30:00Z"
+            }
+          ],
+          "total": 1
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let response = try decoder.decode(TradeListResponse.self, from: json)
+
+        #expect(response.total == 1)
+        let trade = try #require(response.items.first)
+        #expect(trade.symbol == "BTC/USDT")
+        #expect(trade.isLong == true)
+        #expect(trade.isClosed == true)
+        #expect(trade.tagList == ["breakout", "trend"])
+        #expect(TradeDateFormatter.parse(trade.entryDate) != nil)
+    }
+
+    @MainActor
+    @Test func tradesStoreLoadsAndDeletesTrades() async throws {
+        let mock = MockTradeService()
+        let store = TradesStore(tradeService: mock)
+
+        await store.loadTrades(accountId: nil)
+        #expect(store.trades.count == 1)
+        #expect(store.total == 1)
+
+        try await store.deleteTrade(id: 101)
+        #expect(store.trades.isEmpty)
+        #expect(store.total == 0)
+    }
+}
+
+@MainActor
+private final class MockTradeService: TradeServiceProtocol {
+    func getTrades(
+        accountId: Int?,
+        filters: TradeFilters,
+        skip: Int,
+        limit: Int
+    ) async throws -> TradeListResponse {
+        TradeListResponse(
+            items: [
+                Trade(
+                    id: 101, userId: 1, accountId: 10, symbol: "BTC/USDT",
+                    market: "CRYPTO", direction: "LONG", status: "CLOSED",
+                    entryDate: "2026-12-01T10:00:00Z", exitDate: "2026-12-01T14:30:00Z",
+                    entryPrice: 95000, exitPrice: 96500, quantity: 0.1,
+                    stopLoss: 94000, takeProfit: 97000, fees: 5, funding: 0,
+                    pnl: 145, pnlPercentage: 1.53, rMultiple: 1.45,
+                    tags: "breakout", setupNotes: nil, postTradeNotes: nil,
+                    disciplineRating: 5, followedRules: true, chartUrl: nil,
+                    createdAt: "2026-12-01T10:00:00Z", updatedAt: "2026-12-01T14:30:00Z"
+                )
+            ],
+            total: 1
+        )
+    }
+
+    func getTrade(id: Int) async throws -> Trade { fatalError("Unused") }
+    func createTrade(_ request: TradeCreateRequest) async throws -> Trade { fatalError("Unused") }
+    func updateTrade(id: Int, request: TradeUpdateRequest) async throws -> Trade { fatalError("Unused") }
+    func deleteTrade(id: Int) async throws {}
 }
 
 @MainActor
