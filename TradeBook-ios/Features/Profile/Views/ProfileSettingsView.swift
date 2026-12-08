@@ -1,0 +1,190 @@
+import SwiftUI
+
+struct ProfileSettingsView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let user: User
+    @Bindable var themeManager: ThemeManager
+    let accountsStore: AccountsStore
+    let onOpenAccounts: () -> Void
+    let onOpenDeposits: () -> Void
+    let onLogout: () -> Void
+
+    var body: some View {
+        let palette = TradeBookTheme.palette(for: colorScheme)
+
+        NavigationStack {
+            ZStack {
+                AuthBackgroundView()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        // 1. User Identity Header
+                        HStack(spacing: 14) {
+                            Text(String(user.username.prefix(2)).uppercased())
+                                .font(TradeTypography.sheetTitle)
+                                .foregroundStyle(palette.accentText)
+                                .frame(width: 52, height: 52)
+                                .background(palette.accent, in: Circle())
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(user.username)
+                                    .font(TradeTypography.sheetTitle)
+                                    .foregroundStyle(palette.primaryText)
+                                Text(user.email)
+                                    .font(TradeTypography.label)
+                                    .foregroundStyle(palette.secondaryText)
+                            }
+
+                            Spacer()
+                        }
+
+                        Divider().overlay(palette.divider)
+
+                        // 2. Capital & Accounts
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Капітал та рахунки", palette: palette)
+
+                            Button(action: onOpenAccounts) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "briefcase")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 32, height: 32)
+                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Торгові рахунки")
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Text(accountsStore.activeAccount?.name ?? "Усі рахунки (\(accountsStore.accounts.count))")
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.mutedText)
+                                    }
+
+                                    Spacer()
+
+                                    Text(TradeFormatters.currency(accountsStore.displayedBalance))
+                                        .font(TradeTypography.numericSmall)
+                                        .foregroundStyle(palette.secondaryText)
+
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            Divider().overlay(palette.divider)
+
+                            Button(action: onOpenDeposits) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "wallet.bifold")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 32, height: 32)
+                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Депозити та виведення")
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Text("Поповнення і транзакції")
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.mutedText)
+                                    }
+
+                                    Spacer()
+
+                                    Text(TradeFormatters.currency(accountsStore.displayedDeposits))
+                                        .font(TradeTypography.numericSmall)
+                                        .foregroundStyle(palette.secondaryText)
+
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        Divider().overlay(palette.divider)
+
+                        // 3. App Settings
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Налаштування", palette: palette)
+
+                            HStack {
+                                Label("Тема оформлення", systemImage: "paintbrush")
+                                    .font(TradeTypography.bodyMedium)
+                                    .foregroundStyle(palette.primaryText)
+                                Spacer()
+                                ThemePillSwitcher(themeManager: themeManager)
+                            }
+
+                            Divider().overlay(palette.divider)
+
+                            HStack {
+                                Label("API Сервер", systemImage: "server.rack")
+                                    .font(TradeTypography.bodyMedium)
+                                    .foregroundStyle(palette.primaryText)
+                                Spacer()
+                                Text(APIConfig.baseURL.host() ?? "63.177.70.251")
+                                    .font(TradeTypography.numericCaption)
+                                    .foregroundStyle(palette.mutedText)
+                            }
+
+                            if let docsURL = URL(string: "http://63.177.70.251/docs") {
+                                Divider().overlay(palette.divider)
+
+                                Link(destination: docsURL) {
+                                    HStack {
+                                        Label("Документація OpenAPI", systemImage: "doc.text")
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Spacer()
+                                        Image(systemName: "arrow.up.right.square")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(palette.accent)
+                                    }
+                                }
+                            }
+                        }
+
+                        Divider().overlay(palette.divider)
+
+                        // 4. Logout
+                        Button(action: onLogout) {
+                            Label("Вийти з акаунту", systemImage: "rectangle.portrait.and.arrow.right")
+                                .font(TradeTypography.bodyMedium.weight(.bold))
+                                .foregroundStyle(palette.errorText)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(palette.errorBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(palette.errorBorder, lineWidth: 1)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 4)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
+                }
+            }
+            .navigationTitle("Профіль")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func sectionTitle(_ title: String, palette: TradeBookTheme.Palette) -> some View {
+        Text(title)
+            .font(TradeTypography.sectionHeader)
+            .textCase(.uppercase)
+            .tracking(0.6)
+            .foregroundStyle(palette.mutedText)
+    }
+}
