@@ -35,6 +35,15 @@ struct TradeFormSheet: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
 
+    private static let quickTags = [
+        "Breakout",
+        "SupportBounce",
+        "TrendContinuation",
+        "FVG",
+        "LondonOpen",
+        "NYSession",
+    ]
+
     init(
         accountsStore: AccountsStore,
         tradesStore: TradesStore,
@@ -323,10 +332,42 @@ struct TradeFormSheet: View {
 
                             GlassTextField(
                                 label: "Теги (через кому)",
-                                placeholder: "breakout, trend, fomo",
+                                placeholder: "Breakout, FVG, NYSession",
                                 systemImage: "tag",
                                 text: $tagsText
                             )
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(Self.quickTags, id: \.self) { tag in
+                                        let isSelected = hasTag(tag)
+                                        Button {
+                                            toggleTag(tag)
+                                        } label: {
+                                            HStack(spacing: 4) {
+                                                if isSelected {
+                                                    Image(systemName: "checkmark")
+                                                        .font(.system(size: 10, weight: .bold))
+                                                }
+                                                Text("#\(tag)")
+                                            }
+                                            .font(TradeTypography.label.weight(isSelected ? .semibold : .medium))
+                                            .foregroundStyle(isSelected ? palette.accentText : palette.secondaryText)
+                                            .padding(.horizontal, 11)
+                                            .padding(.vertical, 6)
+                                            .background(
+                                                isSelected ? palette.accent : palette.inputBackground,
+                                                in: Capsule()
+                                            )
+                                            .overlay {
+                                                Capsule()
+                                                    .strokeBorder(isSelected ? .clear : palette.inputBorder, lineWidth: 1)
+                                            }
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
 
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("Оцінка дисципліни: \(disciplineRating)/5")
@@ -428,6 +469,27 @@ struct TradeFormSheet: View {
             .textCase(.uppercase)
             .tracking(0.6)
             .foregroundStyle(palette.mutedText)
+    }
+
+    private func parsedTags() -> [String] {
+        tagsText
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    private func hasTag(_ tag: String) -> Bool {
+        parsedTags().contains { $0.caseInsensitiveCompare(tag) == .orderedSame }
+    }
+
+    private func toggleTag(_ tag: String) {
+        var current = parsedTags()
+        if let idx = current.firstIndex(where: { $0.caseInsensitiveCompare(tag) == .orderedSame }) {
+            current.remove(at: idx)
+        } else {
+            current.append(tag)
+        }
+        tagsText = current.joined(separator: ", ")
     }
 
     private func save() async {
