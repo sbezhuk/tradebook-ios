@@ -91,244 +91,245 @@ struct TradeFormSheet: View {
                 AuthBackgroundView()
 
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 20) {
                         if let errorMessage {
                             StatusBanner(kind: .error, message: errorMessage)
                         }
 
-                        // Basic Info
-                        GlassPanel(cornerRadius: 22) {
-                            VStack(alignment: .leading, spacing: 14) {
-                                if !accountsStore.accounts.isEmpty {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text("Торговий рахунок")
-                                            .font(.caption.weight(.medium))
-                                            .foregroundStyle(palette.secondaryText)
+                        // 1. Basic Info
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Основне", palette: palette)
 
-                                        Picker("Рахунок", selection: $selectedAccountId) {
-                                            ForEach(accountsStore.accounts) { account in
-                                                Text(account.name).tag(Optional(account.id))
-                                            }
-                                        }
-                                        .pickerStyle(.menu)
-                                        .tint(palette.accent)
-                                    }
-                                }
-
-                                GlassTextField(
-                                    label: "Торгова пара (напр. BTC/USDT)",
-                                    placeholder: "BTC/USDT",
-                                    systemImage: "bitcoinsign.circle",
-                                    text: $symbol
-                                )
-
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Напрямок")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.secondaryText)
-
-                                    Picker("Напрямок", selection: $direction) {
-                                        ForEach(DirectionType.allCases) { dir in
-                                            Text(dir.title).tag(dir)
-                                        }
-                                    }
-                                    .pickerStyle(.segmented)
-                                }
-
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Статус")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.secondaryText)
-
-                                    Picker("Статус", selection: $status) {
-                                        ForEach(TradeStatus.allCases) { st in
-                                            Text(st.title).tag(st)
-                                        }
-                                    }
-                                    .pickerStyle(.segmented)
-                                }
-
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Ринок")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.secondaryText)
-
-                                    ScrollView(.horizontal, showsIndicators: false) {
-                                        HStack(spacing: 8) {
-                                            ForEach(MarketType.allCases) { m in
-                                                let selected = market == m
-                                                Button {
-                                                    market = m
-                                                } label: {
-                                                    Text(m.title)
-                                                        .font(.caption.weight(.semibold))
-                                                        .foregroundStyle(selected ? palette.accentText : palette.secondaryText)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 7)
-                                                        .background(
-                                                            selected ? palette.accent : palette.inputBackground,
-                                                            in: Capsule()
-                                                        )
-                                                        .overlay {
-                                                            Capsule().strokeBorder(selected ? .clear : palette.inputBorder, lineWidth: 1)
-                                                        }
-                                                }
-                                                .buttonStyle(.plain)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(18)
-                        }
-
-                        // Prices & Dates
-                        GlassPanel(cornerRadius: 22) {
-                            VStack(spacing: 14) {
-                                HStack(spacing: 12) {
-                                    GlassTextField(
-                                        label: "Ціна входу",
-                                        placeholder: "0.00",
-                                        systemImage: "arrow.down.right",
-                                        text: $entryPriceText,
-                                        keyboardType: .decimalPad
-                                    )
-
-                                    GlassTextField(
-                                        label: "Кількість",
-                                        placeholder: "1.0",
-                                        systemImage: "number",
-                                        text: $quantityText,
-                                        keyboardType: .decimalPad
-                                    )
-                                }
-
-                                if status == .closed || !exitPriceText.isEmpty {
-                                    GlassTextField(
-                                        label: "Ціна виходу",
-                                        placeholder: "0.00",
-                                        systemImage: "arrow.up.right",
-                                        text: $exitPriceText,
-                                        keyboardType: .decimalPad
-                                    )
-                                }
-
-                                HStack(spacing: 12) {
-                                    GlassTextField(
-                                        label: "Stop Loss",
-                                        placeholder: "Необовʼязково",
-                                        systemImage: "shield.slash",
-                                        text: $stopLossText,
-                                        keyboardType: .decimalPad
-                                    )
-
-                                    GlassTextField(
-                                        label: "Take Profit",
-                                        placeholder: "Необовʼязково",
-                                        systemImage: "target",
-                                        text: $takeProfitText,
-                                        keyboardType: .decimalPad
-                                    )
-                                }
-
-                                HStack(spacing: 12) {
-                                    GlassTextField(
-                                        label: "Комісія ($)",
-                                        placeholder: "0.00",
-                                        systemImage: "percent",
-                                        text: $feesText,
-                                        keyboardType: .decimalPad
-                                    )
-
-                                    GlassTextField(
-                                        label: "Фандінг ($)",
-                                        placeholder: "0.00",
-                                        systemImage: "dollarsign.arrow.circlepath",
-                                        text: $fundingText,
-                                        keyboardType: .numbersAndPunctuation
-                                    )
-                                }
-
-                                if status == .closed {
-                                    GlassTextField(
-                                        label: "Ручний PnL (необовʼязково)",
-                                        placeholder: "Авторозрахунок за цінами",
-                                        systemImage: "dollarsign.circle",
-                                        text: $manualPnlText,
-                                        keyboardType: .numbersAndPunctuation
-                                    )
-                                }
-
-                                DatePicker("Дата входу", selection: $entryDate)
-                                    .font(.subheadline)
-                                    .foregroundStyle(palette.primaryText)
-
-                                if status == .closed {
-                                    DatePicker("Дата виходу", selection: $exitDate)
+                            if !accountsStore.accounts.isEmpty {
+                                HStack {
+                                    Text("Торговий рахунок")
                                         .font(.subheadline)
-                                        .foregroundStyle(palette.primaryText)
+                                        .foregroundStyle(palette.secondaryText)
+                                    Spacer()
+                                    Picker("Рахунок", selection: $selectedAccountId) {
+                                        ForEach(accountsStore.accounts) { account in
+                                            Text(account.name).tag(Optional(account.id))
+                                        }
+                                    }
+                                    .pickerStyle(.menu)
+                                    .tint(palette.accent)
                                 }
                             }
-                            .padding(18)
-                        }
 
-                        // Psychology & Notes
-                        GlassPanel(cornerRadius: 22) {
-                            VStack(alignment: .leading, spacing: 14) {
-                                GlassTextField(
-                                    label: "Теги (через кому)",
-                                    placeholder: "breakout, trend, fomo",
-                                    systemImage: "tag",
-                                    text: $tagsText
-                                )
+                            GlassTextField(
+                                label: "Торгова пара (напр. BTC/USDT)",
+                                placeholder: "BTC/USDT",
+                                systemImage: "bitcoinsign.circle",
+                                text: $symbol
+                            )
 
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Оцінка дисципліни: \(disciplineRating)/5")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.secondaryText)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Напрямок")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(palette.secondaryText)
 
-                                    HStack(spacing: 10) {
-                                        ForEach(1...5, id: \.self) { star in
+                                Picker("Напрямок", selection: $direction) {
+                                    ForEach(DirectionType.allCases) { dir in
+                                        Text(dir.title).tag(dir)
+                                    }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Статус")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(palette.secondaryText)
+
+                                Picker("Статус", selection: $status) {
+                                    ForEach(TradeStatus.allCases) { st in
+                                        Text(st.title).tag(st)
+                                    }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Ринок")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(palette.secondaryText)
+
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(MarketType.allCases) { m in
+                                            let selected = market == m
                                             Button {
-                                                disciplineRating = star
+                                                market = m
                                             } label: {
-                                                Image(systemName: star <= disciplineRating ? "star.fill" : "star")
-                                                    .font(.title3)
-                                                    .foregroundStyle(star <= disciplineRating ? Color(hex: 0xFBBF24) : palette.mutedText)
+                                                Text(m.title)
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(selected ? palette.accentText : palette.secondaryText)
+                                                    .padding(.horizontal, 12)
+                                                    .padding(.vertical, 7)
+                                                    .background(
+                                                        selected ? palette.accent : palette.inputBackground,
+                                                        in: Capsule()
+                                                    )
+                                                    .overlay {
+                                                        Capsule().strokeBorder(selected ? .clear : palette.inputBorder, lineWidth: 1)
+                                                    }
                                             }
                                             .buttonStyle(.plain)
                                         }
                                     }
                                 }
+                            }
+                        }
 
-                                Toggle("Дотримався торгових правил", isOn: $followedRules)
-                                    .font(.subheadline)
-                                    .foregroundStyle(palette.primaryText)
-                                    .tint(palette.accent)
+                        Divider().overlay(palette.divider)
 
+                        // 2. Prices, Quantities & Dates
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Ціни та виконання", palette: palette)
+
+                            HStack(spacing: 12) {
                                 GlassTextField(
-                                    label: "Нотатки сетапу",
-                                    placeholder: "Чому відкрив угоду...",
-                                    systemImage: "note.text",
-                                    text: $setupNotes
+                                    label: "Ціна входу",
+                                    placeholder: "0.00",
+                                    systemImage: "arrow.down.right",
+                                    text: $entryPriceText,
+                                    keyboardType: .decimalPad
                                 )
 
                                 GlassTextField(
-                                    label: "Аналіз після угоди",
-                                    placeholder: "Що можна покращити...",
-                                    systemImage: "text.bubble",
-                                    text: $postTradeNotes
-                                )
-
-                                GlassTextField(
-                                    label: "Посилання на графік",
-                                    placeholder: "https://www.tradingview.com/...",
-                                    systemImage: "link",
-                                    text: $chartUrl,
-                                    keyboardType: .URL
+                                    label: "Кількість",
+                                    placeholder: "1.0",
+                                    systemImage: "number",
+                                    text: $quantityText,
+                                    keyboardType: .decimalPad
                                 )
                             }
-                            .padding(18)
+
+                            if status == .closed || !exitPriceText.isEmpty {
+                                GlassTextField(
+                                    label: "Ціна виходу",
+                                    placeholder: "0.00",
+                                    systemImage: "arrow.up.right",
+                                    text: $exitPriceText,
+                                    keyboardType: .decimalPad
+                                )
+                            }
+
+                            HStack(spacing: 12) {
+                                GlassTextField(
+                                    label: "Stop Loss",
+                                    placeholder: "Необовʼязково",
+                                    systemImage: "shield.slash",
+                                    text: $stopLossText,
+                                    keyboardType: .decimalPad
+                                )
+
+                                GlassTextField(
+                                    label: "Take Profit",
+                                    placeholder: "Необовʼязково",
+                                    systemImage: "target",
+                                    text: $takeProfitText,
+                                    keyboardType: .decimalPad
+                                )
+                            }
+
+                            HStack(spacing: 12) {
+                                GlassTextField(
+                                    label: "Комісія ($)",
+                                    placeholder: "0.00",
+                                    systemImage: "percent",
+                                    text: $feesText,
+                                    keyboardType: .decimalPad
+                                )
+
+                                GlassTextField(
+                                    label: "Фандінг ($)",
+                                    placeholder: "0.00",
+                                    systemImage: "dollarsign.arrow.circlepath",
+                                    text: $fundingText,
+                                    keyboardType: .numbersAndPunctuation
+                                )
+                            }
+
+                            if status == .closed {
+                                GlassTextField(
+                                    label: "Ручний PnL (необовʼязково)",
+                                    placeholder: "Авторозрахунок за цінами",
+                                    systemImage: "dollarsign.circle",
+                                    text: $manualPnlText,
+                                    keyboardType: .numbersAndPunctuation
+                                )
+                            }
+
+                            DatePicker("Дата входу", selection: $entryDate)
+                                .font(.subheadline)
+                                .foregroundStyle(palette.primaryText)
+
+                            if status == .closed {
+                                DatePicker("Дата виходу", selection: $exitDate)
+                                    .font(.subheadline)
+                                    .foregroundStyle(palette.primaryText)
+                            }
+                        }
+
+                        Divider().overlay(palette.divider)
+
+                        // 3. Psychology & Notes
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Психологія та нотатки", palette: palette)
+
+                            GlassTextField(
+                                label: "Теги (через кому)",
+                                placeholder: "breakout, trend, fomo",
+                                systemImage: "tag",
+                                text: $tagsText
+                            )
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Оцінка дисципліни: \(disciplineRating)/5")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(palette.secondaryText)
+
+                                HStack(spacing: 10) {
+                                    ForEach(1...5, id: \.self) { star in
+                                        Button {
+                                            disciplineRating = star
+                                        } label: {
+                                            Image(systemName: star <= disciplineRating ? "star.fill" : "star")
+                                                .font(.title3)
+                                                .foregroundStyle(star <= disciplineRating ? Color(hex: 0xFBBF24) : palette.mutedText)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+
+                            Toggle("Дотримався торгових правил", isOn: $followedRules)
+                                .font(.subheadline)
+                                .foregroundStyle(palette.primaryText)
+                                .tint(palette.accent)
+
+                            GlassTextField(
+                                label: "Нотатки сетапу",
+                                placeholder: "Чому відкрив угоду...",
+                                systemImage: "note.text",
+                                text: $setupNotes
+                            )
+
+                            GlassTextField(
+                                label: "Аналіз після угоди",
+                                placeholder: "Що можна покращити...",
+                                systemImage: "text.bubble",
+                                text: $postTradeNotes
+                            )
+
+                            GlassTextField(
+                                label: "Посилання на графік",
+                                placeholder: "https://www.tradingview.com/...",
+                                systemImage: "link",
+                                text: $chartUrl,
+                                keyboardType: .URL
+                            )
                         }
 
                         Button {
@@ -348,13 +349,16 @@ struct TradeFormSheet: View {
                             .foregroundStyle(palette.accentText)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(palette.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(palette.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .disabled(isSaving)
+                        .padding(.top, 4)
                     }
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle(navigationTitleText)
             .navigationBarTitleDisplayMode(.inline)
@@ -364,8 +368,25 @@ struct TradeFormSheet: View {
                         dismiss()
                     }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(closeMode ? "Закрити" : "Зберегти") {
+                        Task {
+                            await save()
+                        }
+                    }
+                    .tint(palette.accent)
+                    .disabled(isSaving)
+                }
             }
         }
+    }
+
+    private func sectionTitle(_ title: String, palette: TradeBookTheme.Palette) -> some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .textCase(.uppercase)
+            .tracking(0.6)
+            .foregroundStyle(palette.mutedText)
     }
 
     private func save() async {
