@@ -122,7 +122,9 @@ struct PsychologyView: View {
     }
 
     private func summarySection(_ summary: PsychologySummary, palette: TradeBookTheme.Palette) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let rateProgress = max(0, min(summary.disciplineRate / 100.0, 1.0))
+
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Дотримання правил")
@@ -136,7 +138,7 @@ struct PsychologyView: View {
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: 3) {
                     Text("Самооцінка")
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
@@ -150,6 +152,18 @@ struct PsychologyView: View {
                     }
                 }
             }
+
+            // Discipline progress bar
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(palette.glassSurfaceSubtle)
+                    Capsule()
+                        .fill(summary.disciplineRate >= 80 ? palette.accent : Color(hex: 0xFB7185))
+                        .frame(width: geo.size.width * rateProgress)
+                }
+            }
+            .frame(height: 5)
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -248,31 +262,31 @@ struct PsychologyView: View {
             }
 
             if let setup, !setup.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("СЕТАП")
                         .font(TradeTypography.badge)
+                        .tracking(0.5)
                         .foregroundStyle(palette.mutedText)
-                        .frame(width: 56, alignment: .leading)
-                        .padding(.top, 2)
                     Text(setup)
-                        .font(TradeTypography.label)
+                        .font(TradeTypography.body)
                         .foregroundStyle(palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.top, 2)
             }
 
             if let post, !post.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("ВИСНОВОК")
                         .font(TradeTypography.badge)
+                        .tracking(0.5)
                         .foregroundStyle(palette.accent)
-                        .frame(width: 56, alignment: .leading)
-                        .padding(.top, 2)
                     Text(post)
-                        .font(TradeTypography.label)
+                        .font(TradeTypography.body)
                         .foregroundStyle(palette.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.top, 2)
             }
         }
         .padding(.vertical, 14)
