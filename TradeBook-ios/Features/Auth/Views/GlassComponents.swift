@@ -93,17 +93,30 @@ struct GlassTextField: View {
 
                 Group {
                     if isSecure && !isPasswordVisible {
-                        SecureField(placeholder, text: $text)
+                        SecureField(
+                            "",
+                            text: $text,
+                            prompt: Text(placeholder)
+                                .font(TradeTypography.body)
+                                .foregroundStyle(palette.mutedText)
+                        )
                     } else {
-                        TextField(placeholder, text: $text)
-                            .keyboardType(keyboardType)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                        TextField(
+                            "",
+                            text: $text,
+                            prompt: Text(placeholder)
+                                .font(TradeTypography.body)
+                                .foregroundStyle(palette.mutedText)
+                        )
+                        .keyboardType(keyboardType)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                     }
                 }
                 .textContentType(textContentType)
                 .font(TradeTypography.body)
                 .foregroundStyle(palette.primaryText)
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
 
                 if isSecure {
                     Button(
@@ -119,7 +132,7 @@ struct GlassTextField: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .frame(height: 42)
             .background {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(palette.inputBackground)
