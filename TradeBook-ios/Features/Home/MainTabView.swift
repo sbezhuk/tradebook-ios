@@ -74,11 +74,10 @@ struct MainTabView: View {
             .badge(accountsStore.displayedOpenTradesCount)
 
             Tab(MainTab.calendar.title, systemImage: MainTab.calendar.systemImage, value: .calendar) {
-                ModuleStubView(
-                    title: "Календар PnL",
-                    subtitle: "Щоденна теплова карта прибутків і збитків за місяць.",
-                    systemImage: "calendar",
+                PnlCalendarView(
                     accountsStore: accountsStore,
+                    analyticsStore: analyticsStore,
+                    tradesStore: tradesStore,
                     onOpenAccounts: { isAccountsSheetPresented = true }
                 )
             }

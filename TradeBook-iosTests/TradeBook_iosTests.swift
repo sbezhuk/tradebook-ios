@@ -311,6 +311,32 @@ struct TradeBook_iosTests {
         await store.selectMonth("", accountId: nil)
         #expect(store.activeMonthLabel == "Всі місяці")
     }
+
+    @Test func calendarHelperBuildsAlignedMonthGridAndFormatsPnl() {
+        let stats = CalendarDayStats(
+            dateKey: "2026-12-08",
+            pnl: 1250.0,
+            tradesCount: 3,
+            winningTrades: 2,
+            losingTrades: 1,
+            winRate: 66.7,
+            grossProfit: 1400,
+            grossLoss: 150
+        )
+        let slots = CalendarHelper.buildGrid(
+            year: 2026,
+            month: 12,
+            statsByDate: ["2026-12-08": stats]
+        )
+
+        #expect(slots.count % 7 == 0)
+        #expect(slots.compactMap(\.dayNumber).count == 31)
+        let dec8 = slots.first { $0.dateKey == "2026-12-08" }
+        #expect(dec8?.stats?.tradesCount == 3)
+        #expect(CalendarHelper.formatCompactCellPnl(1250.0) == "+$1.2k")
+        #expect(CalendarHelper.formatCompactCellPnl(-45.5) == "-$45.50")
+        #expect(CalendarHelper.monthTitle(year: 2026, month: 12) == "Грудень 2026")
+    }
 }
 
 @MainActor
