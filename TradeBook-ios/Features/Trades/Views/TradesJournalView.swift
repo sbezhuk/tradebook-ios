@@ -11,6 +11,7 @@ struct TradesJournalView: View {
     @State private var isCreatingTrade = false
     @State private var editingTrade: Trade?
     @State private var closingTrade: Trade?
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
@@ -21,31 +22,81 @@ struct TradesJournalView: View {
                 AuthBackgroundView()
 
                 List {
-                    // Horizontal Filter Chips Row
+                    // Custom Glass Search & Filter Chips
                     Section {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                marketFilterMenu(palette: palette)
-                                directionFilterMenu(palette: palette)
-                                statusFilterMenu(palette: palette)
-                                sortFilterMenu(palette: palette)
+                        VStack(spacing: 10) {
+                            HStack(spacing: 9) {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(isSearchFocused ? palette.accent : palette.mutedText)
+                                    .frame(width: 16)
 
-                                if !tradesStore.filters.isEmpty {
-                                    Button("Скинути") {
-                                        tradesStore.resetFilters()
+                                TextField(
+                                    "",
+                                    text: $tradesStore.filters.symbol,
+                                    prompt: Text("Пошук за символом (напр. BTC)...")
+                                        .font(TradeTypography.body)
+                                        .foregroundStyle(palette.mutedText)
+                                )
+                                .font(TradeTypography.body)
+                                .foregroundStyle(palette.primaryText)
+                                .textInputAutocapitalization(.characters)
+                                .autocorrectionDisabled()
+                                .submitLabel(.search)
+                                .focused($isSearchFocused)
+                                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                                .onSubmit {
+                                    Task { await reload() }
+                                }
+
+                                if !tradesStore.filters.symbol.isEmpty {
+                                    Button("Очистити", systemImage: "xmark.circle.fill") {
+                                        tradesStore.filters.symbol = ""
                                         Task { await reload() }
                                     }
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(palette.errorText)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(palette.errorBackground, in: Capsule())
+                                    .labelStyle(.iconOnly)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(palette.mutedText)
                                     .buttonStyle(.plain)
                                 }
                             }
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, 12)
+                            .frame(height: 42)
+                            .background {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(palette.inputBackground)
+                            }
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(
+                                        isSearchFocused ? palette.inputFocusedBorder : palette.inputBorder,
+                                        lineWidth: isSearchFocused ? 1.25 : 1
+                                    )
+                            }
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    marketFilterMenu(palette: palette)
+                                    directionFilterMenu(palette: palette)
+                                    statusFilterMenu(palette: palette)
+                                    sortFilterMenu(palette: palette)
+
+                                    if !tradesStore.filters.isEmpty {
+                                        Button("Скинути") {
+                                            tradesStore.resetFilters()
+                                            Task { await reload() }
+                                        }
+                                        .font(TradeTypography.label.weight(.semibold))
+                                        .foregroundStyle(palette.errorText)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 7)
+                                        .background(palette.errorBackground, in: Capsule())
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
                         }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 10, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 10, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     }
@@ -141,16 +192,13 @@ struct TradesJournalView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.interactively)
                 .refreshable {
                     await reload()
                 }
             }
             .navigationTitle("Журнал угод")
-            .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $tradesStore.filters.symbol, prompt: "Пошук за символом...")
-            .onSubmit(of: .search) {
-                Task { await reload() }
-            }
+            .navigationBarTitleDisplayMode(.inline)
             .onChange(of: tradesStore.filters.symbol) { _, newValue in
                 if newValue.isEmpty {
                     Task { await reload() }
