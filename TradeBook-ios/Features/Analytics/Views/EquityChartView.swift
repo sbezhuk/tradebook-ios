@@ -54,76 +54,93 @@ struct EquityChartView: View {
 
     @ViewBuilder
     private func equityReadout(palette: TradeBookTheme.Palette) -> some View {
-        if let idx = selectedIndex, equityCurve.indices.contains(idx) {
-            let point = equityCurve[idx]
-            let cumColor = point.cumulativePnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
-            let deltaColor = point.pnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
-
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(point.symbol) • \(TradeDateFormatter.display(point.date))")
-                        .font(TradeTypography.caption)
-                        .foregroundStyle(palette.secondaryText)
-                    Text(TradeFormatters.signedCurrency(point.cumulativePnl))
-                        .font(TradeTypography.numericLarge)
-                        .foregroundStyle(cumColor)
-                }
-
-                Spacer()
-
-                Text("Угода: \(TradeFormatters.signedCurrency(point.pnl))")
-                    .font(TradeTypography.numericSmall)
-                    .foregroundStyle(deltaColor)
+        let activePoint: EquityPoint? = {
+            if let idx = selectedIndex, equityCurve.indices.contains(idx) {
+                return equityCurve[idx]
             }
-            .padding(.vertical, 2)
-        } else if let last = equityCurve.last {
-            let cumColor = last.cumulativePnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
-            HStack {
-                Text("Натисніть або проведіть по графіку")
-                    .font(TradeTypography.caption)
-                    .foregroundStyle(palette.mutedText)
-                Spacer()
-                Text(TradeFormatters.signedCurrency(last.cumulativePnl))
-                    .font(TradeTypography.numericSmall)
-                    .foregroundStyle(cumColor)
+            return equityCurve.last
+        }()
+
+        Group {
+            if let point = activePoint {
+                let isSelected = selectedIndex != nil
+                let cumColor = point.cumulativePnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
+                let deltaColor = point.pnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
+
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(
+                            isSelected
+                                ? "\(point.symbol) • \(TradeDateFormatter.display(point.date))"
+                                : "Поточний PnL • торкніться графіка"
+                        )
+                        .font(TradeTypography.caption)
+                        .foregroundStyle(isSelected ? palette.secondaryText : palette.mutedText)
+                        .lineLimit(1)
+
+                        Text(TradeFormatters.signedCurrency(point.cumulativePnl))
+                            .font(TradeTypography.numericLarge)
+                            .foregroundStyle(cumColor)
+                    }
+
+                    Spacer()
+
+                    if isSelected {
+                        Text("Угода: \(TradeFormatters.signedCurrency(point.pnl))")
+                            .font(TradeTypography.numericSmall)
+                            .foregroundStyle(deltaColor)
+                    }
+                }
+            } else {
+                Color.clear
             }
         }
+        .frame(height: 44, alignment: .center)
     }
 
     @ViewBuilder
     private func balanceReadout(palette: TradeBookTheme.Palette) -> some View {
-        if let idx = selectedIndex, balanceCurve.indices.contains(idx) {
-            let point = balanceCurve[idx]
-            let deltaColor = point.delta >= 0 ? palette.accent : Color(hex: 0xFB7185)
-
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(point.label) • \(TradeDateFormatter.display(point.date))")
-                        .font(TradeTypography.caption)
-                        .foregroundStyle(palette.secondaryText)
-                    Text(TradeFormatters.currency(point.balance))
-                        .font(TradeTypography.numericLarge)
-                        .foregroundStyle(palette.primaryText)
-                }
-
-                Spacer()
-
-                Text(TradeFormatters.signedCurrency(point.delta))
-                    .font(TradeTypography.numericSmall)
-                    .foregroundStyle(deltaColor)
+        let activePoint: BalancePoint? = {
+            if let idx = selectedIndex, balanceCurve.indices.contains(idx) {
+                return balanceCurve[idx]
             }
-            .padding(.vertical, 2)
-        } else if let last = balanceCurve.last {
-            HStack {
-                Text("Натисніть або проведіть по графіку")
-                    .font(TradeTypography.caption)
-                    .foregroundStyle(palette.mutedText)
-                Spacer()
-                Text(TradeFormatters.currency(last.balance))
-                    .font(TradeTypography.numericSmall)
-                    .foregroundStyle(palette.primaryText)
+            return balanceCurve.last
+        }()
+
+        Group {
+            if let point = activePoint {
+                let isSelected = selectedIndex != nil
+                let deltaColor = point.delta >= 0 ? palette.accent : Color(hex: 0xFB7185)
+
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(
+                            isSelected
+                                ? "\(point.label) • \(TradeDateFormatter.display(point.date))"
+                                : "Поточний баланс • торкніться графіка"
+                        )
+                        .font(TradeTypography.caption)
+                        .foregroundStyle(isSelected ? palette.secondaryText : palette.mutedText)
+                        .lineLimit(1)
+
+                        Text(TradeFormatters.currency(point.balance))
+                            .font(TradeTypography.numericLarge)
+                            .foregroundStyle(palette.primaryText)
+                    }
+
+                    Spacer()
+
+                    if isSelected {
+                        Text(TradeFormatters.signedCurrency(point.delta))
+                            .font(TradeTypography.numericSmall)
+                            .foregroundStyle(deltaColor)
+                    }
+                }
+            } else {
+                Color.clear
             }
         }
+        .frame(height: 44, alignment: .center)
     }
 
     @ViewBuilder
