@@ -15,13 +15,14 @@ struct AccountsSheetView: View {
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
+        let totalBalance = accountsStore.accounts.reduce(0) { $0 + $1.currentBalance }
 
         NavigationStack {
             ZStack {
                 AuthBackgroundView()
 
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 18) {
                         if let actionError {
                             StatusBanner(kind: .error, message: actionError)
                         }
@@ -29,73 +30,92 @@ struct AccountsSheetView: View {
                             StatusBanner(kind: .success, message: actionInfo)
                         }
 
-                        // "All Accounts" option
+                        // "All Accounts" Row
                         Button {
                             accountsStore.selectAccount(nil)
                             dismiss()
                         } label: {
-                            GlassPanel(cornerRadius: 20) {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "square.stack.3d.up.fill")
-                                        .font(.title3)
-                                        .foregroundStyle(palette.accent)
-                                        .frame(width: 40, height: 40)
-                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            HStack(spacing: 12) {
+                                Image(systemName: "square.stack.3d.up.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(palette.accent)
+                                    .frame(width: 38, height: 38)
+                                    .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text("Всі рахунки")
-                                            .font(.subheadline.weight(.bold))
-                                            .foregroundStyle(palette.primaryText)
-                                        Text("Сумарна статистика (\(accountsStore.accounts.count))")
-                                            .font(.caption)
-                                            .foregroundStyle(palette.mutedText)
-                                    }
-
-                                    Spacer()
-
-                                    let totalBalance = accountsStore.accounts.reduce(0) { $0 + $1.currentBalance }
-                                    Text(formatCurrency(totalBalance))
-                                        .font(.subheadline.weight(.bold).monospacedDigit())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Всі рахунки")
+                                        .font(TradeTypography.symbol)
                                         .foregroundStyle(palette.primaryText)
-
-                                    if accountsStore.activeAccountId == nil {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(palette.accent)
-                                    }
+                                    Text("Сумарна статистика (\(accountsStore.accounts.count))")
+                                        .font(TradeTypography.caption)
+                                        .foregroundStyle(palette.mutedText)
                                 }
-                                .padding(16)
+
+                                Spacer()
+
+                                Text(TradeFormatters.currency(totalBalance))
+                                    .font(TradeTypography.numericValue)
+                                    .foregroundStyle(palette.primaryText)
+
+                                if accountsStore.activeAccountId == nil {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.system(size: 16))
+                                        .foregroundStyle(palette.accent)
+                                }
                             }
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
 
-                        // Individual Accounts
-                        ForEach(accountsStore.accounts) { account in
-                            accountCard(account, palette: palette)
+                        Divider().overlay(palette.divider)
+
+                        Text("Рахунки")
+                            .font(TradeTypography.sectionHeader)
+                            .textCase(.uppercase)
+                            .tracking(0.6)
+                            .foregroundStyle(palette.mutedText)
+
+                        VStack(spacing: 0) {
+                            ForEach(Array(accountsStore.accounts.enumerated()), id: \.element.id) { index, account in
+                                accountRow(account, palette: palette)
+
+                                if index < accountsStore.accounts.count - 1 {
+                                    Divider().overlay(palette.divider)
+                                }
+                            }
                         }
 
                         Button {
                             isCreatingAccount = true
                         } label: {
                             Label("Додати рахунок", systemImage: "plus")
-                                .font(.subheadline.weight(.bold))
+                                .font(TradeTypography.bodyMedium.weight(.bold))
                                 .foregroundStyle(palette.accentText)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
+                                .padding(.vertical, 13)
                                 .background(palette.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .padding(.top, 6)
                     }
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
                 }
             }
             .navigationTitle("Торгові рахунки")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Готово") {
                         dismiss()
                     }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Додати", systemImage: "plus") {
+                        isCreatingAccount = true
+                    }
+                    .tint(palette.accent)
                 }
             }
             .sheet(isPresented: $isCreatingAccount) {
@@ -146,103 +166,102 @@ struct AccountsSheetView: View {
         }
     }
 
-    private func accountCard(_ account: TradingAccount, palette: TradeBookTheme.Palette) -> some View {
+    private func accountRow(_ account: TradingAccount, palette: TradeBookTheme.Palette) -> some View {
         let isSelected = accountsStore.activeAccountId == account.id
         let badgeColor = Color(hexString: account.color)
         let isPositive = account.totalPnl >= 0
+        let pnlColor = isPositive ? palette.accent : Color(hex: 0xFB7185)
 
-        return GlassPanel(cornerRadius: 20) {
-            VStack(spacing: 12) {
-                Button {
-                    accountsStore.selectAccount(account.id)
-                    dismiss()
-                } label: {
-                    HStack(spacing: 12) {
-                        Circle()
-                            .fill(badgeColor)
-                            .frame(width: 12, height: 12)
+        return VStack(alignment: .leading, spacing: 10) {
+            Button {
+                accountsStore.selectAccount(account.id)
+                dismiss()
+            } label: {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(badgeColor)
+                        .frame(width: 11, height: 11)
 
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(account.name)
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(palette.primaryText)
-
-                                if account.isDefault {
-                                    Text("Основний")
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(palette.accent)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(palette.accentSoftBackground, in: Capsule())
-                                }
-                            }
-
-                            Text("\(account.platformDisplay) • \(account.accountTypeDisplay) • \(account.tradesCount) угод")
-                                .font(.caption)
-                                .foregroundStyle(palette.mutedText)
-                        }
-
-                        Spacer()
-
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(formatCurrency(account.currentBalance))
-                                .font(.subheadline.weight(.bold).monospacedDigit())
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(account.name)
+                                .font(TradeTypography.symbol)
                                 .foregroundStyle(palette.primaryText)
 
-                            Text(formatSignedCurrency(account.totalPnl))
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(isPositive ? Color(hex: 0x34D399) : Color(hex: 0xFB7185))
+                            if account.isDefault {
+                                Text("Основний")
+                                    .font(TradeTypography.badge)
+                                    .foregroundStyle(palette.accent)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(palette.accentSoftBackground, in: Capsule())
+                            }
                         }
 
-                        if isSelected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(palette.accent)
-                        }
+                        Text("\(account.platformDisplay) • \(account.accountTypeDisplay) • \(account.tradesCount) угод")
+                            .font(TradeTypography.caption)
+                            .foregroundStyle(palette.mutedText)
                     }
+
+                    Spacer(minLength: 8)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(TradeFormatters.currency(account.currentBalance))
+                            .font(TradeTypography.numericValue)
+                            .foregroundStyle(palette.primaryText)
+
+                        Text(TradeFormatters.signedCurrency(account.totalPnl))
+                            .font(TradeTypography.numericCaption)
+                            .foregroundStyle(pnlColor)
+                    }
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(palette.accent)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 14) {
+                Button {
+                    editingAccount = account
+                } label: {
+                    Label("Редагувати", systemImage: "pencil")
+                        .font(TradeTypography.caption)
+                        .foregroundStyle(palette.secondaryText)
                 }
                 .buttonStyle(.plain)
 
-                Divider()
-                    .overlay(palette.divider)
-
-                HStack(spacing: 16) {
+                if account.tradesCount > 0 {
                     Button {
-                        editingAccount = account
+                        accountToClear = account
                     } label: {
-                        Label("Редагувати", systemImage: "pencil")
-                            .font(.caption.weight(.medium))
+                        Label("Очистити угоди", systemImage: "eraser")
+                            .font(TradeTypography.caption)
                             .foregroundStyle(palette.secondaryText)
                     }
                     .buttonStyle(.plain)
+                }
 
-                    if account.tradesCount > 0 {
-                        Button {
-                            accountToClear = account
-                        } label: {
-                            Label("Очистити угоди", systemImage: "eraser")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(palette.secondaryText)
-                        }
-                        .buttonStyle(.plain)
+                Spacer()
+
+                if accountsStore.accounts.count > 1 {
+                    Button {
+                        accountToDelete = account
+                    } label: {
+                        Label("Видалити", systemImage: "trash")
+                            .font(TradeTypography.caption)
+                            .foregroundStyle(palette.errorText)
                     }
-
-                    Spacer()
-
-                    if accountsStore.accounts.count > 1 {
-                        Button {
-                            accountToDelete = account
-                        } label: {
-                            Label("Видалити", systemImage: "trash")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(palette.errorText)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .padding(16)
+            .padding(.leading, 23)
         }
+        .padding(.vertical, 14)
     }
 
     private func clearTrades(for account: TradingAccount) async {
@@ -265,21 +284,5 @@ struct AccountsSheetView: View {
         } catch {
             actionError = error.localizedDescription
         }
-    }
-
-    private func formatCurrency(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "USD"
-        formatter.currencySymbol = "$"
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? String(format: "$%.2f", value)
-    }
-
-    private func formatSignedCurrency(_ value: Double) -> String {
-        let prefix = value >= 0 ? "+" : "-"
-        let absFormatted = formatCurrency(abs(value))
-        return "\(prefix)\(absFormatted)"
     }
 }

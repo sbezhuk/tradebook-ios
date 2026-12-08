@@ -35,103 +35,108 @@ struct AccountFormSheet: View {
                 AuthBackgroundView()
 
                 ScrollView {
-                    VStack(spacing: 18) {
+                    VStack(alignment: .leading, spacing: 20) {
                         if let errorMessage {
                             StatusBanner(kind: .error, message: errorMessage)
                         }
 
-                        GlassPanel(cornerRadius: 22) {
-                            VStack(alignment: .leading, spacing: 16) {
-                                GlassTextField(
-                                    label: "Назва рахунку",
-                                    placeholder: "Напр. Hyperliquid Main",
-                                    systemImage: "briefcase",
-                                    text: $name
-                                )
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Основне", palette: palette)
 
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Платформа")
-                                        .font(TradeTypography.label)
-                                        .foregroundStyle(palette.secondaryText)
+                            GlassTextField(
+                                label: "Назва рахунку",
+                                placeholder: "Напр. Hyperliquid Main",
+                                systemImage: "briefcase",
+                                text: $name
+                            )
 
-                                    GlassSegmentedPicker(
-                                        options: AccountPlatform.allCases,
-                                        selection: $platform
-                                    ) { $0.title }
-                                }
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Платформа")
+                                    .font(TradeTypography.label)
+                                    .foregroundStyle(palette.secondaryText)
 
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Тип рахунку")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.secondaryText)
+                                GlassSegmentedPicker(
+                                    options: AccountPlatform.allCases,
+                                    selection: $platform
+                                ) { $0.title }
+                            }
 
-                                    ScrollView(.horizontal, showsIndicators: false) {
-                                        HStack(spacing: 8) {
-                                            ForEach(AccountType.allCases) { type in
-                                                let selected = accountType == type
-                                                Button {
-                                                    accountType = type
-                                                } label: {
-                                                    Text(type.title)
-                                                        .font(.caption.weight(.semibold))
-                                                        .foregroundStyle(selected ? palette.accentText : palette.secondaryText)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 8)
-                                                        .background(
-                                                            selected ? palette.accent : palette.inputBackground,
-                                                            in: Capsule()
-                                                        )
-                                                        .overlay {
-                                                            Capsule()
-                                                                .strokeBorder(selected ? .clear : palette.inputBorder, lineWidth: 1)
-                                                        }
-                                                }
-                                                .buttonStyle(.plain)
-                                            }
-                                        }
-                                    }
-                                }
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Тип рахунку")
+                                    .font(TradeTypography.label)
+                                    .foregroundStyle(palette.secondaryText)
 
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Колір індикатора")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.secondaryText)
-
-                                    HStack(spacing: 12) {
-                                        ForEach(AccountColorPresets.all, id: \.self) { hex in
-                                            let selected = colorHex.lowercased() == hex.lowercased()
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(AccountType.allCases) { type in
+                                            let selected = accountType == type
                                             Button {
-                                                colorHex = hex
+                                                accountType = type
                                             } label: {
-                                                Circle()
-                                                    .fill(Color(hexString: hex))
-                                                    .frame(width: 30, height: 30)
+                                                Text(type.title)
+                                                    .font(TradeTypography.label.weight(selected ? .semibold : .medium))
+                                                    .foregroundStyle(selected ? palette.accentText : palette.secondaryText)
+                                                    .padding(.horizontal, 12)
+                                                    .padding(.vertical, 7)
+                                                    .background(
+                                                        selected ? palette.accent : palette.inputBackground,
+                                                        in: Capsule()
+                                                    )
                                                     .overlay {
-                                                        if selected {
-                                                            Circle()
-                                                                .strokeBorder(palette.primaryText, lineWidth: 2.5)
-                                                        }
+                                                        Capsule()
+                                                            .strokeBorder(selected ? .clear : palette.inputBorder, lineWidth: 1)
                                                     }
                                             }
                                             .buttonStyle(.plain)
-                                            .accessibilityLabel("Колір \(hex)")
                                         }
                                     }
                                 }
+                            }
+                        }
 
-                                Toggle(isOn: $isDefault) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Основний рахунок")
-                                            .font(.subheadline.weight(.medium))
-                                            .foregroundStyle(palette.primaryText)
-                                        Text("Використовувати за замовчуванням для нових угод")
-                                            .font(.caption2)
-                                            .foregroundStyle(palette.mutedText)
+                        Divider().overlay(palette.divider)
+
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle("Вигляд та параметри", palette: palette)
+
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Колір індикатора")
+                                    .font(TradeTypography.label)
+                                    .foregroundStyle(palette.secondaryText)
+
+                                HStack(spacing: 12) {
+                                    ForEach(AccountColorPresets.all, id: \.self) { hex in
+                                        let selected = colorHex.lowercased() == hex.lowercased()
+                                        Button {
+                                            colorHex = hex
+                                        } label: {
+                                            Circle()
+                                                .fill(Color(hexString: hex))
+                                                .frame(width: 30, height: 30)
+                                                .overlay {
+                                                    if selected {
+                                                        Circle()
+                                                            .strokeBorder(palette.primaryText, lineWidth: 2.5)
+                                                    }
+                                                }
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel("Колір \(hex)")
                                     }
                                 }
-                                .tint(palette.accent)
                             }
-                            .padding(20)
+
+                            Toggle(isOn: $isDefault) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Основний рахунок")
+                                        .font(TradeTypography.bodyMedium)
+                                        .foregroundStyle(palette.primaryText)
+                                    Text("Використовувати за замовчуванням для нових угод")
+                                        .font(TradeTypography.caption)
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                            }
+                            .tint(palette.accent.opacity(0.85))
                         }
 
                         Button {
@@ -146,7 +151,7 @@ struct AccountFormSheet: View {
                                         .controlSize(.small)
                                 }
                                 Text(editingAccount == nil ? "Створити рахунок" : "Зберегти зміни")
-                                    .font(.subheadline.weight(.bold))
+                                    .font(TradeTypography.bodyMedium.weight(.bold))
                             }
                             .foregroundStyle(palette.accentText)
                             .frame(maxWidth: .infinity)
@@ -155,9 +160,12 @@ struct AccountFormSheet: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(isSaving)
+                        .padding(.top, 4)
                     }
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle(editingAccount == nil ? "Новий рахунок" : "Редагувати рахунок")
             .navigationBarTitleDisplayMode(.inline)
@@ -167,8 +175,23 @@ struct AccountFormSheet: View {
                         dismiss()
                     }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Зберегти") {
+                        Task { await save() }
+                    }
+                    .tint(palette.accent)
+                    .disabled(isSaving)
+                }
             }
         }
+    }
+
+    private func sectionTitle(_ title: String, palette: TradeBookTheme.Palette) -> some View {
+        Text(title)
+            .font(TradeTypography.sectionHeader)
+            .textCase(.uppercase)
+            .tracking(0.6)
+            .foregroundStyle(palette.mutedText)
     }
 
     private func save() async {
