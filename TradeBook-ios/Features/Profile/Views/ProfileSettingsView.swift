@@ -10,6 +10,8 @@ struct ProfileSettingsView: View {
     let onOpenDeposits: () -> Void
     let onLogout: () -> Void
 
+    @State private var isThemeSheetPresented = false
+
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
 
@@ -116,13 +118,34 @@ struct ProfileSettingsView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             sectionTitle("Налаштування", palette: palette)
 
-                            HStack {
-                                Label("Тема оформлення", systemImage: "paintbrush")
-                                    .font(TradeTypography.bodyMedium)
-                                    .foregroundStyle(palette.primaryText)
-                                Spacer()
-                                ThemePillSwitcher(themeManager: themeManager)
+                            Button {
+                                isThemeSheetPresented = true
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: themeManager.mode.systemImage)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 32, height: 32)
+                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Тема оформлення")
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Text(themeManager.mode.title)
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.mutedText)
+                                    }
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
 
                             Divider().overlay(palette.divider)
 
@@ -177,6 +200,9 @@ struct ProfileSettingsView: View {
             }
             .navigationTitle("Профіль")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $isThemeSheetPresented) {
+                ThemePickerSheet(themeManager: themeManager)
+            }
         }
     }
 
