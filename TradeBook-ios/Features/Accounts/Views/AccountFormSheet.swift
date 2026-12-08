@@ -51,15 +51,13 @@ struct AccountFormSheet: View {
 
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("Платформа")
-                                        .font(.caption.weight(.medium))
+                                        .font(TradeTypography.label)
                                         .foregroundStyle(palette.secondaryText)
 
-                                    Picker("Платформа", selection: $platform) {
-                                        ForEach(AccountPlatform.allCases) { item in
-                                            Text(item.title).tag(item)
-                                        }
-                                    }
-                                    .pickerStyle(.segmented)
+                                    GlassSegmentedPicker(
+                                        options: AccountPlatform.allCases,
+                                        selection: $platform
+                                    ) { $0.title }
                                 }
 
                                 VStack(alignment: .leading, spacing: 6) {

@@ -49,18 +49,18 @@ struct TradeDetailView: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 HStack(spacing: 8) {
                                     Text(trade.symbol)
-                                        .font(.title3.weight(.bold))
+                                        .font(TradeTypography.sheetTitle)
                                         .foregroundStyle(palette.primaryText)
 
                                     Text(trade.market.uppercased())
-                                        .font(.caption2.monospaced().weight(.semibold))
+                                        .font(TradeTypography.badge.monospaced())
                                         .foregroundStyle(palette.secondaryText)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
                                         .background(palette.glassSurfaceSubtle, in: Capsule())
 
                                     Text(trade.statusTitle)
-                                        .font(.caption2.weight(.semibold))
+                                        .font(TradeTypography.badge)
                                         .foregroundStyle(trade.isOpen ? Color(hex: 0xFCD34D) : palette.secondaryText)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
@@ -83,7 +83,7 @@ struct TradeDetailView: View {
                                             .lineLimit(1)
                                     }
                                 }
-                                .font(.caption)
+                                .font(TradeTypography.caption)
                                 .foregroundStyle(palette.mutedText)
                             }
 
@@ -96,11 +96,11 @@ struct TradeDetailView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Результат угоди (Net PnL)")
-                                    .font(.caption.weight(.medium))
+                                    .font(TradeTypography.label)
                                     .foregroundStyle(palette.mutedText)
 
                                 Text(trade.isOpen ? "Позиція відкрита" : TradeFormatters.signedCurrency(trade.pnl))
-                                    .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
+                                    .font(TradeTypography.heroNumber)
                                     .foregroundStyle(pnlColor)
                             }
 

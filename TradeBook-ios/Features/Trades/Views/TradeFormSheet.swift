@@ -125,28 +125,24 @@ struct TradeFormSheet: View {
 
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("Напрямок")
-                                    .font(.caption.weight(.medium))
+                                    .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
-                                Picker("Напрямок", selection: $direction) {
-                                    ForEach(DirectionType.allCases) { dir in
-                                        Text(dir.title).tag(dir)
-                                    }
-                                }
-                                .pickerStyle(.segmented)
+                                GlassSegmentedPicker(
+                                    options: DirectionType.allCases,
+                                    selection: $direction
+                                ) { $0.title }
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("Статус")
-                                    .font(.caption.weight(.medium))
+                                    .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
-                                Picker("Статус", selection: $status) {
-                                    ForEach(TradeStatus.allCases) { st in
-                                        Text(st.title).tag(st)
-                                    }
-                                }
-                                .pickerStyle(.segmented)
+                                GlassSegmentedPicker(
+                                    options: TradeStatus.allCases,
+                                    selection: $status
+                                ) { $0.title }
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
@@ -262,13 +258,15 @@ struct TradeFormSheet: View {
                             }
 
                             DatePicker("Дата входу", selection: $entryDate)
-                                .font(.subheadline)
+                                .font(TradeTypography.bodyMedium)
                                 .foregroundStyle(palette.primaryText)
+                                .tint(palette.accent)
 
                             if status == .closed {
                                 DatePicker("Дата виходу", selection: $exitDate)
-                                    .font(.subheadline)
+                                    .font(TradeTypography.bodyMedium)
                                     .foregroundStyle(palette.primaryText)
+                                    .tint(palette.accent)
                             }
                         }
 
@@ -305,9 +303,9 @@ struct TradeFormSheet: View {
                             }
 
                             Toggle("Дотримався торгових правил", isOn: $followedRules)
-                                .font(.subheadline)
+                                .font(TradeTypography.bodyMedium)
                                 .foregroundStyle(palette.primaryText)
-                                .tint(palette.accent)
+                                .tint(palette.accent.opacity(0.85))
 
                             GlassTextField(
                                 label: "Нотатки сетапу",

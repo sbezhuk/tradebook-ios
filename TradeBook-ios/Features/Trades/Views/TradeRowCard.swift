@@ -23,23 +23,23 @@ struct TradeRowCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(trade.symbol)
-                            .font(.headline.weight(.semibold))
+                            .font(TradeTypography.symbol)
                             .foregroundStyle(palette.primaryText)
 
                         directionBadge(palette: palette)
 
                         if trade.isOpen {
                             Text("Відкрита")
-                                .font(.caption2.weight(.semibold))
+                                .font(TradeTypography.badge)
                                 .foregroundStyle(Color(hex: 0xFCD34D))
-                                .padding(.horizontal, 8)
+                                .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background(Color(hex: 0xFBBF24).opacity(0.15), in: Capsule())
                         } else if trade.status.uppercased() == "CANCELLED" {
                             Text("Скасована")
-                                .font(.caption2.weight(.medium))
+                                .font(TradeTypography.badge)
                                 .foregroundStyle(palette.mutedText)
-                                .padding(.horizontal, 8)
+                                .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background(palette.glassSurfaceSubtle, in: Capsule())
                         }
@@ -56,7 +56,7 @@ struct TradeRowCard: View {
                                 .lineLimit(1)
                         }
                     }
-                    .font(.caption)
+                    .font(TradeTypography.caption)
                     .foregroundStyle(palette.mutedText)
                 }
 
@@ -65,15 +65,15 @@ struct TradeRowCard: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     if trade.isOpen {
                         Text("в процесі")
-                            .font(.subheadline.weight(.semibold))
+                            .font(TradeTypography.numericSmall)
                             .foregroundStyle(Color(hex: 0xFCD34D))
                     } else {
                         Text(TradeFormatters.signedCurrency(trade.pnl))
-                            .font(.headline.weight(.bold).monospacedDigit())
+                            .font(TradeTypography.numericValue)
                             .foregroundStyle(pnlColor)
 
                         Text(String(format: "%+.2f%%", trade.pnlPercentage))
-                            .font(.caption.monospacedDigit())
+                            .font(TradeTypography.numericCaption)
                             .foregroundStyle(palette.secondaryText)
                     }
                 }
@@ -86,13 +86,13 @@ struct TradeRowCard: View {
                         .foregroundStyle(palette.secondaryText)
                     if let exitPrice = trade.exitPrice {
                         Image(systemName: "arrow.right")
-                            .font(.caption2)
+                            .font(.system(size: 10))
                             .foregroundStyle(palette.mutedText)
                         Text(TradeFormatters.price(exitPrice))
                             .foregroundStyle(palette.secondaryText)
                     }
                 }
-                .font(.caption.monospacedDigit())
+                .font(TradeTypography.numericSmall)
 
                 Spacer()
 

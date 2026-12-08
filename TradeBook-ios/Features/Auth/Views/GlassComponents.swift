@@ -80,16 +80,16 @@ struct GlassTextField: View {
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
 
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             Text(label)
-                .font(.caption.weight(.medium))
+                .font(TradeTypography.label)
                 .foregroundStyle(palette.secondaryText)
 
-            HStack(spacing: 10) {
+            HStack(spacing: 9) {
                 Image(systemName: systemImage)
-                    .font(.subheadline)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(palette.mutedText)
-                    .frame(width: 18)
+                    .frame(width: 16)
 
                 Group {
                     if isSecure && !isPasswordVisible {
@@ -102,7 +102,7 @@ struct GlassTextField: View {
                     }
                 }
                 .textContentType(textContentType)
-                .font(.subheadline)
+                .font(TradeTypography.body)
                 .foregroundStyle(palette.primaryText)
 
                 if isSecure {
@@ -113,22 +113,22 @@ struct GlassTextField: View {
                         isPasswordVisible.toggle()
                     }
                     .labelStyle(.iconOnly)
-                    .font(.subheadline)
+                    .font(.system(size: 13))
                     .foregroundStyle(palette.mutedText)
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(palette.inputBackground)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(
                         isFocused ? palette.inputFocusedBorder : palette.inputBorder,
-                        lineWidth: isFocused ? 1.5 : 1
+                        lineWidth: isFocused ? 1.25 : 1
                     )
             }
         }
@@ -168,6 +168,47 @@ struct StatusBanner: View {
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(border, lineWidth: 1)
+        }
+    }
+}
+
+struct GlassSegmentedPicker<Option: Hashable & Identifiable>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let options: [Option]
+    @Binding var selection: Option
+    let titleProvider: (Option) -> String
+
+    var body: some View {
+        let palette = TradeBookTheme.palette(for: colorScheme)
+
+        HStack(spacing: 4) {
+            ForEach(options) { option in
+                let isSelected = selection == option
+                Button {
+                    withAnimation(.easeInOut(duration: 0.16)) {
+                        selection = option
+                    }
+                } label: {
+                    Text(titleProvider(option))
+                        .font(TradeTypography.label.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? palette.accentText : palette.secondaryText)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(palette.accent)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(palette.inputBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(palette.inputBorder, lineWidth: 1)
         }
     }
 }
