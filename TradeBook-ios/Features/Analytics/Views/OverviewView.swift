@@ -39,13 +39,6 @@ struct OverviewView: View {
                         if let data = analyticsStore.analytics {
                             portfolioHero(data, palette: palette)
 
-                            Divider().overlay(palette.divider)
-
-                            EquityChartView(
-                                equityCurve: data.equityCurve,
-                                balanceCurve: data.balanceCurve
-                            )
-
                             if !data.availableMonths.isEmpty {
                                 Divider().overlay(palette.divider)
                                 monthlySummarySection(data.availableMonths, palette: palette)

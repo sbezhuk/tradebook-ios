@@ -15,6 +15,7 @@ struct EquityChartView: View {
     let balanceCurve: [BalancePoint]
 
     @State private var mode: Mode = .equity
+    @State private var selectedIndex: Int?
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
@@ -35,13 +36,92 @@ struct EquityChartView: View {
                         selection: $mode
                     ) { $0.rawValue }
                     .frame(width: 190)
+                    .onChange(of: mode) { _, _ in
+                        selectedIndex = nil
+                    }
                 }
             }
 
             if mode == .equity {
+                equityReadout(palette: palette)
                 equityChart(palette: palette)
             } else {
+                balanceReadout(palette: palette)
                 balanceChart(palette: palette)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func equityReadout(palette: TradeBookTheme.Palette) -> some View {
+        if let idx = selectedIndex, equityCurve.indices.contains(idx) {
+            let point = equityCurve[idx]
+            let cumColor = point.cumulativePnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
+            let deltaColor = point.pnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
+
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(point.symbol) • \(TradeDateFormatter.display(point.date))")
+                        .font(TradeTypography.caption)
+                        .foregroundStyle(palette.secondaryText)
+                    Text(TradeFormatters.signedCurrency(point.cumulativePnl))
+                        .font(TradeTypography.numericLarge)
+                        .foregroundStyle(cumColor)
+                }
+
+                Spacer()
+
+                Text("Угода: \(TradeFormatters.signedCurrency(point.pnl))")
+                    .font(TradeTypography.numericSmall)
+                    .foregroundStyle(deltaColor)
+            }
+            .padding(.vertical, 2)
+        } else if let last = equityCurve.last {
+            let cumColor = last.cumulativePnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
+            HStack {
+                Text("Натисніть або проведіть по графіку")
+                    .font(TradeTypography.caption)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Text(TradeFormatters.signedCurrency(last.cumulativePnl))
+                    .font(TradeTypography.numericSmall)
+                    .foregroundStyle(cumColor)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func balanceReadout(palette: TradeBookTheme.Palette) -> some View {
+        if let idx = selectedIndex, balanceCurve.indices.contains(idx) {
+            let point = balanceCurve[idx]
+            let deltaColor = point.delta >= 0 ? palette.accent : Color(hex: 0xFB7185)
+
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(point.label) • \(TradeDateFormatter.display(point.date))")
+                        .font(TradeTypography.caption)
+                        .foregroundStyle(palette.secondaryText)
+                    Text(TradeFormatters.currency(point.balance))
+                        .font(TradeTypography.numericLarge)
+                        .foregroundStyle(palette.primaryText)
+                }
+
+                Spacer()
+
+                Text(TradeFormatters.signedCurrency(point.delta))
+                    .font(TradeTypography.numericSmall)
+                    .foregroundStyle(deltaColor)
+            }
+            .padding(.vertical, 2)
+        } else if let last = balanceCurve.last {
+            HStack {
+                Text("Натисніть або проведіть по графіку")
+                    .font(TradeTypography.caption)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Text(TradeFormatters.currency(last.balance))
+                    .font(TradeTypography.numericSmall)
+                    .foregroundStyle(palette.primaryText)
             }
         }
     }
@@ -81,7 +161,22 @@ struct EquityChartView: View {
                     .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
                     .interpolationMethod(.catmullRom)
                 }
+
+                if let idx = selectedIndex, equityCurve.indices.contains(idx) {
+                    let point = equityCurve[idx]
+                    RuleMark(x: .value("Selected", idx))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .foregroundStyle(palette.mutedText)
+
+                    PointMark(
+                        x: .value("Selected", idx),
+                        y: .value("PnL", point.cumulativePnl)
+                    )
+                    .symbolSize(64)
+                    .foregroundStyle(lineColor)
+                }
             }
+            .chartXSelection(value: $selectedIndex)
             .chartXAxis(.hidden)
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
@@ -96,7 +191,7 @@ struct EquityChartView: View {
                     }
                 }
             }
-            .frame(height: 190)
+            .frame(height: 195)
         }
     }
 
@@ -130,7 +225,22 @@ struct EquityChartView: View {
                     .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
                     .interpolationMethod(.catmullRom)
                 }
+
+                if let idx = selectedIndex, balanceCurve.indices.contains(idx) {
+                    let point = balanceCurve[idx]
+                    RuleMark(x: .value("Selected", idx))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .foregroundStyle(palette.mutedText)
+
+                    PointMark(
+                        x: .value("Selected", idx),
+                        y: .value("Balance", point.balance)
+                    )
+                    .symbolSize(64)
+                    .foregroundStyle(lineColor)
+                }
             }
+            .chartXSelection(value: $selectedIndex)
             .chartXAxis(.hidden)
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
@@ -145,7 +255,7 @@ struct EquityChartView: View {
                     }
                 }
             }
-            .frame(height: 190)
+            .frame(height: 195)
         }
     }
 
