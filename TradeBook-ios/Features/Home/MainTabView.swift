@@ -39,6 +39,7 @@ struct MainTabView: View {
     @State private var selectedTab: MainTab = .insights
     @State private var accountsStore = AccountsStore()
     @State private var tradesStore = TradesStore()
+    @State private var analyticsStore = AnalyticsStore()
     @State private var isAccountsSheetPresented = false
 
     var body: some View {
@@ -46,22 +47,20 @@ struct MainTabView: View {
 
         TabView(selection: $selectedTab) {
             Tab(MainTab.insights.title, systemImage: MainTab.insights.systemImage, value: .insights) {
-                ModuleStubView(
-                    title: "Аналітика",
-                    subtitle: "Детальні графіки, win-rate, profit factor та динаміка депозиту.",
-                    systemImage: "chart.bar.xaxis",
+                InsightsView(
                     accountsStore: accountsStore,
+                    analyticsStore: analyticsStore,
                     onOpenAccounts: { isAccountsSheetPresented = true }
                 )
             }
 
             Tab(MainTab.overview.title, systemImage: MainTab.overview.systemImage, value: .overview) {
-                ModuleStubView(
-                    title: "Огляд",
-                    subtitle: "Ключові метрики портфеля, останні угоди та швидкі дії.",
-                    systemImage: "square.grid.2x2",
+                OverviewView(
                     accountsStore: accountsStore,
-                    onOpenAccounts: { isAccountsSheetPresented = true }
+                    analyticsStore: analyticsStore,
+                    tradesStore: tradesStore,
+                    onOpenAccounts: { isAccountsSheetPresented = true },
+                    onSeeAllTrades: { selectedTab = .trades }
                 )
             }
 
@@ -91,6 +90,7 @@ struct MainTabView: View {
                     accountsStore: accountsStore,
                     onOpenAccounts: { isAccountsSheetPresented = true },
                     onLogout: {
+                        analyticsStore.reset()
                         tradesStore.reset()
                         accountsStore.reset()
                         onLogout()

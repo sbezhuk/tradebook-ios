@@ -221,6 +221,142 @@ struct TradeBook_iosTests {
         #expect(store.trades.isEmpty)
         #expect(store.total == 0)
     }
+
+    @Test func decodesAnalyticsResponse() throws {
+        let json = """
+        {
+          "overall_total_pnl": 450.0,
+          "overall_trade_pnl": 460.0,
+          "overall_funding_pnl": -10.0,
+          "overall_total_trades": 12,
+          "total_deposits": 1000.0,
+          "current_balance": 1450.0,
+          "overall_deposit_growth_pct": 45.0,
+          "selected_month": "2026-12",
+          "available_months": [
+            {
+              "month": "2026-12",
+              "label": "Грудень 2026",
+              "trades_count": 5,
+              "winning_trades": 4,
+              "losing_trades": 1,
+              "win_rate": 80.0,
+              "total_pnl": 300.0,
+              "profit_factor": 3.5,
+              "deposits_amount": 0.0,
+              "cumulative_deposits": 1000.0,
+              "deposit_growth_pct": 30.0
+            }
+          ],
+          "summary": {
+            "total_trades": 5,
+            "winning_trades": 4,
+            "losing_trades": 1,
+            "breakeven_trades": 0,
+            "open_trades": 1,
+            "win_rate": 80.0,
+            "total_pnl": 300.0,
+            "gross_profit": 350.0,
+            "gross_loss": -50.0,
+            "profit_factor": 7.0,
+            "average_trade": 60.0,
+            "average_win": 87.5,
+            "average_loss": -50.0,
+            "best_trade": 150.0,
+            "worst_trade": -50.0,
+            "max_consecutive_wins": 3,
+            "max_consecutive_losses": 1,
+            "rule_discipline_rate": 100.0,
+            "period_deposits": 0.0,
+            "period_cumulative_deposits": 1000.0,
+            "period_deposit_growth_pct": 30.0
+          },
+          "equity_curve": [
+            {
+              "date": "2026-12-01T10:00:00Z",
+              "trade_id": 101,
+              "symbol": "BTC/USDT",
+              "pnl": 150.0,
+              "cumulative_pnl": 150.0
+            }
+          ],
+          "balance_curve": [],
+          "by_market": [],
+          "by_direction": [],
+          "by_tag": [],
+          "by_symbol": [],
+          "by_day_of_week": [],
+          "daily_activity": []
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let analytics = try decoder.decode(AnalyticsResponse.self, from: json)
+
+        #expect(analytics.currentBalance == 1450.0)
+        #expect(analytics.summary.winRate == 80.0)
+        #expect(analytics.availableMonths.first?.label == "Грудень 2026")
+        #expect(analytics.equityCurve.count == 1)
+    }
+
+    @MainActor
+    @Test func analyticsStoreLoadsAndResolvesMonthLabel() async {
+        let store = AnalyticsStore(analyticsService: MockAnalyticsService())
+        await store.loadAnalytics(accountId: nil)
+
+        #expect(store.selectedMonth == "2026-12")
+        #expect(store.activeMonthLabel == "Грудень 2026")
+
+        await store.selectMonth("", accountId: nil)
+        #expect(store.activeMonthLabel == "Всі місяці")
+    }
+}
+
+@MainActor
+private final class MockAnalyticsService: AnalyticsServiceProtocol {
+    func getAnalytics(month: String?, accountId: Int?) async throws -> AnalyticsResponse {
+        AnalyticsResponse(
+            overallTotalPnl: 300,
+            overallTradePnl: 300,
+            overallFundingPnl: 0,
+            overallTotalTrades: 5,
+            totalDeposits: 1000,
+            currentBalance: 1300,
+            overallDepositGrowthPct: 30,
+            selectedMonth: month ?? "2026-12",
+            availableMonths: [
+                MonthlySummaryItem(
+                    month: "2026-12",
+                    label: "Грудень 2026",
+                    tradesCount: 5,
+                    winningTrades: 4,
+                    losingTrades: 1,
+                    winRate: 80,
+                    totalPnl: 300,
+                    profitFactor: 3.5,
+                    depositsAmount: 0,
+                    cumulativeDeposits: 1000,
+                    depositGrowthPct: 30
+                )
+            ],
+            summary: SummaryStats(
+                totalTrades: 5, winningTrades: 4, losingTrades: 1, breakevenTrades: 0, openTrades: 0,
+                winRate: 80, totalPnl: 300, grossProfit: 350, grossLoss: -50, profitFactor: 7,
+                averageTrade: 60, averageWin: 87.5, averageLoss: -50, bestTrade: 150, worstTrade: -50,
+                maxConsecutiveWins: 3, maxConsecutiveLosses: 1, ruleDisciplineRate: 100,
+                periodDeposits: 0, periodCumulativeDeposits: 1000, periodDepositGrowthPct: 30
+            ),
+            equityCurve: [],
+            balanceCurve: [],
+            byMarket: [],
+            byDirection: [],
+            byTag: [],
+            bySymbol: [],
+            byDayOfWeek: [],
+            dailyActivity: []
+        )
+    }
 }
 
 @MainActor
