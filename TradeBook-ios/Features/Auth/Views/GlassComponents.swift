@@ -189,6 +189,84 @@ struct GlassTextEditor: View {
     }
 }
 
+struct GlassDateField: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let label: String
+    let systemImage: String
+    @Binding var date: Date
+
+    @State private var isExpanded = false
+
+    var body: some View {
+        let palette = TradeBookTheme.palette(for: colorScheme)
+
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label)
+                .font(TradeTypography.label)
+                .foregroundStyle(palette.secondaryText)
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(palette.mutedText)
+                        .frame(width: 16)
+
+                    Text(date.formatted(date: .abbreviated, time: .shortened))
+                        .font(TradeTypography.numericSmall)
+                        .foregroundStyle(palette.primaryText)
+
+                    Spacer()
+
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(palette.mutedText)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .background {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(palette.inputBackground)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(
+                            isExpanded ? palette.inputFocusedBorder : palette.inputBorder,
+                            lineWidth: isExpanded ? 1.25 : 1
+                        )
+                }
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded {
+                DatePicker(
+                    label,
+                    selection: $date,
+                    displayedComponents: [.date, .hourAndMinute]
+                )
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .tint(palette.accent)
+                .padding(10)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(palette.inputBackground)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(palette.inputBorder, lineWidth: 1)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+}
+
 struct StatusBanner: View {
     @Environment(\.colorScheme) private var colorScheme
 

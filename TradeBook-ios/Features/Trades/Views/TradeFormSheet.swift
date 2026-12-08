@@ -101,18 +101,61 @@ struct TradeFormSheet: View {
                             sectionTitle("Основне", palette: palette)
 
                             if !accountsStore.accounts.isEmpty {
-                                HStack {
+                                VStack(alignment: .leading, spacing: 5) {
                                     Text("Торговий рахунок")
-                                        .font(.subheadline)
+                                        .font(TradeTypography.label)
                                         .foregroundStyle(palette.secondaryText)
-                                    Spacer()
-                                    Picker("Рахунок", selection: $selectedAccountId) {
+
+                                    let selectedAccount = accountsStore.accounts.first { $0.id == selectedAccountId }
+
+                                    Menu {
                                         ForEach(accountsStore.accounts) { account in
-                                            Text(account.name).tag(Optional(account.id))
+                                            Button {
+                                                selectedAccountId = account.id
+                                            } label: {
+                                                HStack {
+                                                    Text("\(account.name) (\(account.platformDisplay))")
+                                                    if selectedAccountId == account.id {
+                                                        Image(systemName: "checkmark")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 9) {
+                                            Circle()
+                                                .fill(selectedAccount.map { Color(hexString: $0.color) } ?? palette.accent)
+                                                .frame(width: 9, height: 9)
+                                                .frame(width: 16)
+
+                                            Text(selectedAccount?.name ?? "Оберіть рахунок")
+                                                .font(TradeTypography.bodyMedium)
+                                                .foregroundStyle(palette.primaryText)
+
+                                            if let selectedAccount {
+                                                Text("• \(selectedAccount.platformDisplay)")
+                                                    .font(TradeTypography.caption)
+                                                    .foregroundStyle(palette.mutedText)
+                                            }
+
+                                            Spacer()
+
+                                            Image(systemName: "chevron.up.chevron.down")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundStyle(palette.mutedText)
+                                        }
+                                        .padding(.horizontal, 12)
+                                        .frame(height: 42)
+                                        .background {
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                .fill(palette.inputBackground)
+                                        }
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                .strokeBorder(palette.inputBorder, lineWidth: 1)
                                         }
                                     }
-                                    .pickerStyle(.menu)
-                                    .tint(palette.accent)
+                                    .buttonStyle(.plain)
                                 }
                             }
 
@@ -257,16 +300,18 @@ struct TradeFormSheet: View {
                                 )
                             }
 
-                            DatePicker("Дата входу", selection: $entryDate)
-                                .font(TradeTypography.bodyMedium)
-                                .foregroundStyle(palette.primaryText)
-                                .tint(palette.accent)
+                            GlassDateField(
+                                label: "Дата входу",
+                                systemImage: "calendar",
+                                date: $entryDate
+                            )
 
                             if status == .closed {
-                                DatePicker("Дата виходу", selection: $exitDate)
-                                    .font(TradeTypography.bodyMedium)
-                                    .foregroundStyle(palette.primaryText)
-                                    .tint(palette.accent)
+                                GlassDateField(
+                                    label: "Дата виходу",
+                                    systemImage: "clock",
+                                    date: $exitDate
+                                )
                             }
                         }
 
