@@ -392,6 +392,44 @@ struct TradeBook_iosTests {
         try await store.deleteDeposit(id: 1)
         #expect(store.deposits.count == 1)
     }
+
+    @Test func psychologySummaryComputesDisciplineAndNotes() {
+        let followedTrade = Trade(
+            id: 1, userId: 1, accountId: 10, symbol: "BTC/USDT",
+            market: "CRYPTO", direction: "LONG", status: "CLOSED",
+            entryDate: "2026-12-01T10:00:00Z", exitDate: "2026-12-01T12:00:00Z",
+            entryPrice: 95000, exitPrice: 96000, quantity: 0.1,
+            stopLoss: nil, takeProfit: nil, fees: 0, funding: 0,
+            pnl: 100, pnlPercentage: 1.0, rMultiple: 1.0,
+            tags: nil, setupNotes: "Clean breakout", postTradeNotes: "Good exit",
+            disciplineRating: 5, followedRules: true, chartUrl: nil,
+            createdAt: "2026-12-01T10:00:00Z", updatedAt: "2026-12-01T12:00:00Z"
+        )
+        let brokenTrade = Trade(
+            id: 2, userId: 1, accountId: 10, symbol: "ETH/USDT",
+            market: "CRYPTO", direction: "SHORT", status: "CLOSED",
+            entryDate: "2026-12-02T10:00:00Z", exitDate: "2026-12-02T11:00:00Z",
+            entryPrice: 3500, exitPrice: 3550, quantity: 1,
+            stopLoss: nil, takeProfit: nil, fees: 0, funding: 0,
+            pnl: -50, pnlPercentage: -1.4, rMultiple: -1.0,
+            tags: nil, setupNotes: nil, postTradeNotes: "FOMO entry",
+            disciplineRating: 2, followedRules: false, chartUrl: nil,
+            createdAt: "2026-12-02T10:00:00Z", updatedAt: "2026-12-02T11:00:00Z"
+        )
+
+        let trades = [followedTrade, brokenTrade]
+        let summary = PsychologySummary.compute(from: trades, summaryStats: nil)
+
+        #expect(summary.disciplineRate == 50.0)
+        #expect(summary.followedPnl == 100.0)
+        #expect(summary.brokenPnl == -50.0)
+        #expect(summary.brokenTradesCount == 1)
+        #expect(summary.averageRating == 3.5)
+
+        #expect(PsychologySummary.tradesWithNotes(from: trades, filter: .all).count == 2)
+        #expect(PsychologySummary.tradesWithNotes(from: trades, filter: .followed).count == 1)
+        #expect(PsychologySummary.tradesWithNotes(from: trades, filter: .broken).count == 1)
+    }
 }
 
 @MainActor

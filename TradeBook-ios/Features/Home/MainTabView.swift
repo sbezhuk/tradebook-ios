@@ -52,6 +52,7 @@ struct MainTabView: View {
                 InsightsView(
                     accountsStore: accountsStore,
                     analyticsStore: analyticsStore,
+                    tradesStore: tradesStore,
                     onOpenAccounts: { isAccountsSheetPresented = true }
                 )
             }
@@ -90,6 +91,8 @@ struct MainTabView: View {
                     user: user,
                     themeManager: themeManager,
                     accountsStore: accountsStore,
+                    analyticsStore: analyticsStore,
+                    tradesStore: tradesStore,
                     onOpenAccounts: { isAccountsSheetPresented = true },
                     onOpenDeposits: { isDepositsSheetPresented = true },
                     onLogout: {

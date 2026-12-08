@@ -6,6 +6,7 @@ struct InsightsView: View {
 
     let accountsStore: AccountsStore
     @Bindable var analyticsStore: AnalyticsStore
+    @Bindable var tradesStore: TradesStore
     let onOpenAccounts: () -> Void
 
     private let twoColumns = [
@@ -100,7 +101,19 @@ struct InsightsView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink {
+                        PsychologyView(
+                            accountsStore: accountsStore,
+                            analyticsStore: analyticsStore,
+                            tradesStore: tradesStore
+                        )
+                    } label: {
+                        Image(systemName: "brain.head.profile")
+                    }
+                    .tint(palette.accent)
+                    .accessibilityLabel("Психологія")
+
                     Button("Оновити", systemImage: "arrow.clockwise") {
                         Task {
                             await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)

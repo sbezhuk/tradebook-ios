@@ -6,6 +6,8 @@ struct ProfileSettingsView: View {
     let user: User
     @Bindable var themeManager: ThemeManager
     let accountsStore: AccountsStore
+    @Bindable var analyticsStore: AnalyticsStore
+    @Bindable var tradesStore: TradesStore
     let onOpenAccounts: () -> Void
     let onOpenDeposits: () -> Void
     let onLogout: () -> Void
@@ -102,6 +104,41 @@ struct ProfileSettingsView: View {
                                     Text(TradeFormatters.currency(accountsStore.displayedDeposits))
                                         .font(TradeTypography.numericSmall)
                                         .foregroundStyle(palette.secondaryText)
+
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            Divider().overlay(palette.divider)
+
+                            NavigationLink {
+                                PsychologyView(
+                                    accountsStore: accountsStore,
+                                    analyticsStore: analyticsStore,
+                                    tradesStore: tradesStore
+                                )
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "brain.head.profile")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 32, height: 32)
+                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Психологія та дисципліна")
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Text("Правила, самооцінка та нотатки")
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.mutedText)
+                                    }
+
+                                    Spacer()
 
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 11, weight: .semibold))
