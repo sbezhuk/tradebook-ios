@@ -337,6 +337,95 @@ struct TradeBook_iosTests {
         #expect(CalendarHelper.formatCompactCellPnl(-45.5) == "-$45.50")
         #expect(CalendarHelper.monthTitle(year: 2026, month: 12) == "Грудень 2026")
     }
+
+    @Test func decodesDepositListResponse() throws {
+        let json = """
+        {
+          "items": [
+            {
+              "id": 1,
+              "user_id": 1,
+              "account_id": 10,
+              "amount": 1000.0,
+              "deposit_date": "2026-12-01T10:00:00Z",
+              "note": "Initial deposit",
+              "created_at": "2026-12-01T10:00:00Z",
+              "type": "deposit"
+            },
+            {
+              "id": 2,
+              "user_id": 1,
+              "account_id": 10,
+              "amount": -250.0,
+              "deposit_date": "2026-12-05T12:00:00Z",
+              "note": "Profit withdrawal",
+              "created_at": "2026-12-05T12:00:00Z",
+              "type": "withdraw"
+            }
+          ],
+          "total_amount": 750.0,
+          "count": 2,
+          "total_deposited": 1000.0,
+          "total_withdrawn": 250.0
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let response = try decoder.decode(DepositListResponse.self, from: json)
+
+        #expect(response.count == 2)
+        #expect(response.totalAmount == 750.0)
+        #expect(response.items[0].isWithdrawal == false)
+        #expect(response.items[1].isWithdrawal == true)
+    }
+
+    @MainActor
+    @Test func depositsStoreLoadsFiltersAndDeletes() async throws {
+        let store = DepositsStore(depositService: MockDepositService())
+        await store.loadDeposits(accountId: nil)
+
+        #expect(store.deposits.count == 2)
+        #expect(store.filteredDeposits(by: .deposits).count == 1)
+        #expect(store.filteredDeposits(by: .withdrawals).count == 1)
+
+        try await store.deleteDeposit(id: 1)
+        #expect(store.deposits.count == 1)
+    }
+}
+
+@MainActor
+private final class MockDepositService: DepositServiceProtocol {
+    func getDeposits(accountId: Int?) async throws -> DepositListResponse {
+        DepositListResponse(
+            items: [
+                Deposit(
+                    id: 1, userId: 1, accountId: 10, amount: 500,
+                    depositDate: "2026-12-01T10:00:00Z", note: "Top up",
+                    createdAt: "2026-12-01T10:00:00Z", type: "deposit"
+                ),
+                Deposit(
+                    id: 2, userId: 1, accountId: 10, amount: -100,
+                    depositDate: "2026-12-02T10:00:00Z", note: "Cash out",
+                    createdAt: "2026-12-02T10:00:00Z", type: "withdraw"
+                ),
+            ],
+            totalAmount: 400,
+            count: 2,
+            totalDeposited: 500,
+            totalWithdrawn: 100
+        )
+    }
+
+    func createOperation(_ request: DepositCreateRequest) async throws -> Deposit {
+        Deposit(
+            id: 3, userId: 1, accountId: request.accountId, amount: request.amount,
+            depositDate: request.depositDate, note: request.note,
+            createdAt: request.depositDate, type: request.type
+        )
+    }
+
+    func deleteDeposit(id: Int) async throws {}
 }
 
 @MainActor

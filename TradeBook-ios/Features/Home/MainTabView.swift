@@ -40,7 +40,9 @@ struct MainTabView: View {
     @State private var accountsStore = AccountsStore()
     @State private var tradesStore = TradesStore()
     @State private var analyticsStore = AnalyticsStore()
+    @State private var depositsStore = DepositsStore()
     @State private var isAccountsSheetPresented = false
+    @State private var isDepositsSheetPresented = false
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
@@ -60,6 +62,7 @@ struct MainTabView: View {
                     analyticsStore: analyticsStore,
                     tradesStore: tradesStore,
                     onOpenAccounts: { isAccountsSheetPresented = true },
+                    onOpenDeposits: { isDepositsSheetPresented = true },
                     onSeeAllTrades: { selectedTab = .trades }
                 )
             }
@@ -88,7 +91,9 @@ struct MainTabView: View {
                     themeManager: themeManager,
                     accountsStore: accountsStore,
                     onOpenAccounts: { isAccountsSheetPresented = true },
+                    onOpenDeposits: { isDepositsSheetPresented = true },
                     onLogout: {
+                        depositsStore.reset()
                         analyticsStore.reset()
                         tradesStore.reset()
                         accountsStore.reset()
@@ -100,6 +105,16 @@ struct MainTabView: View {
         .tint(palette.accent)
         .sheet(isPresented: $isAccountsSheetPresented) {
             AccountsSheetView(accountsStore: accountsStore)
+        }
+        .sheet(isPresented: $isDepositsSheetPresented) {
+            DepositsSheetView(
+                accountsStore: accountsStore,
+                depositsStore: depositsStore,
+                onChanged: {
+                    await accountsStore.loadAccounts()
+                    await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
+                }
+            )
         }
         .task {
             await accountsStore.loadAccounts()
@@ -289,6 +304,7 @@ private struct ProfileSettingsView: View {
     @Bindable var themeManager: ThemeManager
     let accountsStore: AccountsStore
     let onOpenAccounts: () -> Void
+    let onOpenDeposits: () -> Void
     let onLogout: () -> Void
 
     var body: some View {
@@ -338,6 +354,21 @@ private struct ProfileSettingsView: View {
                             Button(action: onOpenAccounts) {
                                 HStack {
                                     Label("Торгові рахунки (\(accountsStore.accounts.count))", systemImage: "briefcase")
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(palette.primaryText)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                            }
+                            .buttonStyle(.plain)
+
+                            Divider().overlay(palette.divider)
+
+                            Button(action: onOpenDeposits) {
+                                HStack {
+                                    Label("Депозити та виведення", systemImage: "wallet.bifold")
                                         .font(.subheadline.weight(.medium))
                                         .foregroundStyle(palette.primaryText)
                                     Spacer()

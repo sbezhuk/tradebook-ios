@@ -7,6 +7,7 @@ struct OverviewView: View {
     @Bindable var analyticsStore: AnalyticsStore
     @Bindable var tradesStore: TradesStore
     let onOpenAccounts: () -> Void
+    let onOpenDeposits: () -> Void
     let onSeeAllTrades: () -> Void
 
     @State private var selectedTrade: Trade?
@@ -67,7 +68,12 @@ struct OverviewView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Депозити", systemImage: "wallet.bifold") {
+                        onOpenDeposits()
+                    }
+                    .tint(palette.secondaryText)
+
                     Button("Нова угода", systemImage: "plus") {
                         isCreatingTrade = true
                     }
