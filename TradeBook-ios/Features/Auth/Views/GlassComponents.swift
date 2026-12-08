@@ -148,6 +148,47 @@ struct GlassTextField: View {
     }
 }
 
+struct GlassTextEditor: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let label: String
+    let placeholder: String
+    @Binding var text: String
+    var minHeight: CGFloat = 96
+
+    var body: some View {
+        let palette = TradeBookTheme.palette(for: colorScheme)
+
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label)
+                .font(TradeTypography.label)
+                .foregroundStyle(palette.secondaryText)
+
+            TextField(
+                "",
+                text: $text,
+                prompt: Text(placeholder)
+                    .font(TradeTypography.body)
+                    .foregroundStyle(palette.mutedText),
+                axis: .vertical
+            )
+            .lineLimit(4...10)
+            .font(TradeTypography.body)
+            .foregroundStyle(palette.primaryText)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+            .padding(12)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(palette.inputBackground)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(palette.inputBorder, lineWidth: 1)
+            }
+        }
+    }
+}
+
 struct StatusBanner: View {
     @Environment(\.colorScheme) private var colorScheme
 

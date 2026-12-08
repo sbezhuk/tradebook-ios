@@ -307,17 +307,15 @@ struct TradeFormSheet: View {
                                 .foregroundStyle(palette.primaryText)
                                 .tint(palette.accent.opacity(0.85))
 
-                            GlassTextField(
+                            GlassTextEditor(
                                 label: "Нотатки сетапу",
-                                placeholder: "Чому відкрив угоду...",
-                                systemImage: "note.text",
+                                placeholder: "Опишіть ідею входу, контекст ринку та ключові рівні...",
                                 text: $setupNotes
                             )
 
-                            GlassTextField(
+                            GlassTextEditor(
                                 label: "Аналіз після угоди",
-                                placeholder: "Що можна покращити...",
-                                systemImage: "text.bubble",
+                                placeholder: "Висновки, помилки та що можна покращити наступного разу...",
                                 text: $postTradeNotes
                             )
 
