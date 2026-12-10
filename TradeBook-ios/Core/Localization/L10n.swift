@@ -116,8 +116,6 @@ enum L10n {
         case profileSectionSettings = "profile.section.settings"
         case profileThemeTitle = "profile.theme.title"
         case profileLanguageTitle = "profile.language.title"
-        case profileApiServer = "profile.api_server"
-        case profileOpenapiDocs = "profile.openapi_docs"
         case profileSectionSupport = "profile.section.support"
         case profileSupportTitle = "profile.support.title"
         case profileSupportSubtitle = "profile.support.subtitle"

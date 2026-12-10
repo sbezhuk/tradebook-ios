@@ -151,8 +151,6 @@ struct ProfileSettingsView: View {
                             .buttonStyle(.plain)
                         }
 
-                        Divider().overlay(palette.divider)
-
                         // 3. App Settings
                         VStack(alignment: .leading, spacing: 14) {
                             sectionTitle(languageManager.tr(.profileSectionSettings), palette: palette)
@@ -227,36 +225,7 @@ struct ProfileSettingsView: View {
                             }
                             .buttonStyle(.plain)
 
-                            Divider().overlay(palette.divider)
-
-                            HStack {
-                                Label(languageManager.tr(.profileApiServer), systemImage: "server.rack")
-                                    .font(TradeTypography.bodyMedium)
-                                    .foregroundStyle(palette.primaryText)
-                                Spacer()
-                                Text(APIConfig.baseURL.host() ?? "63.177.70.251")
-                                    .font(TradeTypography.numericCaption)
-                                    .foregroundStyle(palette.mutedText)
-                            }
-
-                            if let docsURL = URL(string: "http://63.177.70.251/docs") {
-                                Divider().overlay(palette.divider)
-
-                                Link(destination: docsURL) {
-                                    HStack {
-                                        Label(languageManager.tr(.profileOpenapiDocs), systemImage: "doc.text")
-                                            .font(TradeTypography.bodyMedium)
-                                            .foregroundStyle(palette.primaryText)
-                                        Spacer()
-                                        Image(systemName: "arrow.up.right.square")
-                                            .font(.system(size: 13))
-                                            .foregroundStyle(palette.accent)
-                                    }
-                                }
-                            }
                         }
-
-                        Divider().overlay(palette.divider)
 
                         // 4. Support & Donations
                         VStack(alignment: .leading, spacing: 14) {
