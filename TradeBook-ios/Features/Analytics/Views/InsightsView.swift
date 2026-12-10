@@ -101,7 +101,7 @@ struct InsightsView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         PsychologyView(
                             accountsStore: accountsStore,
@@ -113,13 +113,6 @@ struct InsightsView: View {
                     }
                     .tint(palette.accent)
                     .accessibilityLabel("Психологія")
-
-                    Button("Оновити", systemImage: "arrow.clockwise") {
-                        Task {
-                            await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
-                        }
-                    }
-                    .tint(palette.accent)
                 }
             }
         }

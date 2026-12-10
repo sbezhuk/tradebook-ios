@@ -145,12 +145,6 @@ struct PnlCalendarView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Оновити", systemImage: "arrow.clockwise") {
-                        Task { await reloadData() }
-                    }
-                    .tint(palette.accent)
-                }
             }
         }
         .task(id: accountsStore.activeAccountId) {
