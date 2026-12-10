@@ -36,6 +36,10 @@ enum TradeBookTheme {
         let successBorder: Color
         let successText: Color
 
+        let warningBackground: Color
+        let warningBorder: Color
+        let warningText: Color
+
         let divider: Color
     }
 
@@ -69,6 +73,9 @@ enum TradeBookTheme {
                 successBackground: Color(hex: 0x10B981).opacity(0.08),
                 successBorder: Color(hex: 0x10B981).opacity(0.20),
                 successText: Color(hex: 0x047857),
+                warningBackground: Color(hex: 0xF59E0B).opacity(0.14),
+                warningBorder: Color(hex: 0xD97706).opacity(0.28),
+                warningText: Color(hex: 0xB45309),
                 divider: Color(hex: 0x7C3AED).opacity(0.08)
             )
         case .dark:
@@ -101,6 +108,9 @@ enum TradeBookTheme {
                 successBackground: Color(hex: 0x10B981).opacity(0.12),
                 successBorder: Color(hex: 0x10B981).opacity(0.28),
                 successText: Color(hex: 0x6EE7B7),
+                warningBackground: Color(hex: 0xFBBF24).opacity(0.15),
+                warningBorder: Color(hex: 0xFBBF24).opacity(0.30),
+                warningText: Color(hex: 0xFCD34D),
                 divider: Color.white.opacity(0.08)
             )
         }

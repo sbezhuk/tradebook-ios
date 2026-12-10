@@ -145,7 +145,7 @@ struct PsychologyView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "star.fill")
                             .font(.system(size: 12))
-                            .foregroundStyle(Color(hex: 0xFBBF24))
+                            .foregroundStyle(palette.warningText)
                         Text(String(format: "%.1f / 5.0", summary.averageRating))
                             .font(TradeTypography.numericValue)
                             .foregroundStyle(palette.primaryText)
@@ -205,7 +205,7 @@ struct PsychologyView: View {
         let setup = trade.setupNotes?.trimmingCharacters(in: .whitespacesAndNewlines)
         let post = trade.postTradeNotes?.trimmingCharacters(in: .whitespacesAndNewlines)
         let pnlColor: Color = {
-            if trade.isOpen { return Color(hex: 0xFCD34D) }
+            if trade.isOpen { return palette.warningText }
             if trade.pnl > 0 { return palette.accent }
             if trade.pnl < 0 { return Color(hex: 0xFB7185) }
             return palette.secondaryText
@@ -255,7 +255,7 @@ struct PsychologyView: View {
                         ForEach(1...5, id: \.self) { star in
                             Image(systemName: star <= rating ? "star.fill" : "star")
                                 .font(.system(size: 9))
-                                .foregroundStyle(star <= rating ? Color(hex: 0xFBBF24) : palette.mutedText.opacity(0.4))
+                                .foregroundStyle(star <= rating ? palette.warningText : palette.mutedText.opacity(0.4))
                         }
                     }
                 }

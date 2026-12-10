@@ -23,7 +23,7 @@ struct TradeDetailView: View {
         let isWin = trade.pnl > 0
         let isLoss = trade.pnl < 0
         let pnlColor: Color = {
-            if trade.isOpen { return Color(hex: 0xFCD34D) }
+            if trade.isOpen { return palette.warningText }
             if isWin { return palette.accent }
             if isLoss { return Color(hex: 0xFB7185) }
             return palette.secondaryText
@@ -61,11 +61,11 @@ struct TradeDetailView: View {
 
                                     Text(trade.statusTitle)
                                         .font(TradeTypography.badge)
-                                        .foregroundStyle(trade.isOpen ? Color(hex: 0xFCD34D) : palette.secondaryText)
+                                        .foregroundStyle(trade.isOpen ? palette.warningText : palette.secondaryText)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
                                         .background(
-                                            trade.isOpen ? Color(hex: 0xFBBF24).opacity(0.15) : palette.glassSurfaceSubtle,
+                                            trade.isOpen ? palette.warningBackground : palette.glassSurfaceSubtle,
                                             in: Capsule()
                                         )
                                 }
@@ -222,7 +222,7 @@ struct TradeDetailView: View {
                                     ForEach(1...5, id: \.self) { star in
                                         Image(systemName: star <= trade.disciplineRating ? "star.fill" : "star")
                                             .font(.caption)
-                                            .foregroundStyle(star <= trade.disciplineRating ? Color(hex: 0xFBBF24) : palette.mutedText)
+                                            .foregroundStyle(star <= trade.disciplineRating ? palette.warningText : palette.mutedText)
                                     }
                                 }
                             }

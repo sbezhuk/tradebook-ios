@@ -175,7 +175,7 @@ struct OverviewView: View {
                         .foregroundStyle(palette.mutedText)
                     Text("\(data.summary.openTrades)")
                         .font(TradeTypography.numericValue)
-                        .foregroundStyle(data.summary.openTrades > 0 ? Color(hex: 0xFCD34D) : palette.primaryText)
+                        .foregroundStyle(data.summary.openTrades > 0 ? palette.warningText : palette.primaryText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -11,7 +11,7 @@ struct TradeRowCard: View {
         let isWin = trade.pnl > 0
         let isLoss = trade.pnl < 0
         let pnlColor: Color = {
-            if trade.isOpen { return Color(hex: 0xFBBF24) }
+            if trade.isOpen { return palette.warningText }
             if isWin { return palette.accent }
             if isLoss { return Color(hex: 0xFB7185) }
             return palette.secondaryText
@@ -31,10 +31,10 @@ struct TradeRowCard: View {
                         if trade.isOpen {
                             Text("Відкрита")
                                 .font(TradeTypography.badge)
-                                .foregroundStyle(Color(hex: 0xFCD34D))
+                                .foregroundStyle(palette.warningText)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
-                                .background(Color(hex: 0xFBBF24).opacity(0.15), in: Capsule())
+                                .background(palette.warningBackground, in: Capsule())
                         } else if trade.status.uppercased() == "CANCELLED" {
                             Text("Скасована")
                                 .font(TradeTypography.badge)
@@ -66,7 +66,7 @@ struct TradeRowCard: View {
                     if trade.isOpen {
                         Text("в процесі")
                             .font(TradeTypography.numericSmall)
-                            .foregroundStyle(Color(hex: 0xFCD34D))
+                            .foregroundStyle(palette.warningText)
                     } else {
                         Text(TradeFormatters.signedCurrency(trade.pnl))
                             .font(TradeTypography.numericValue)

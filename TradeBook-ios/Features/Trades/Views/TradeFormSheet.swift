@@ -381,7 +381,7 @@ struct TradeFormSheet: View {
                                         } label: {
                                             Image(systemName: star <= disciplineRating ? "star.fill" : "star")
                                                 .font(.title3)
-                                                .foregroundStyle(star <= disciplineRating ? Color(hex: 0xFBBF24) : palette.mutedText)
+                                                .foregroundStyle(star <= disciplineRating ? palette.warningText : palette.mutedText)
                                         }
                                         .buttonStyle(.plain)
                                     }
