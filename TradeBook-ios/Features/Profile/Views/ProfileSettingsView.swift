@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ProfileSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let user: User
     @Bindable var themeManager: ThemeManager
@@ -13,6 +14,7 @@ struct ProfileSettingsView: View {
     let onLogout: () -> Void
 
     @State private var isThemeSheetPresented = false
+    @State private var isDonationSheetPresented = false
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
@@ -47,7 +49,7 @@ struct ProfileSettingsView: View {
 
                         // 2. Capital & Accounts
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Капітал та рахунки", palette: palette)
+                            sectionTitle(languageManager.tr(.profileSectionCapital), palette: palette)
 
                             Button(action: onOpenAccounts) {
                                 HStack(spacing: 12) {
@@ -58,10 +60,10 @@ struct ProfileSettingsView: View {
                                         .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Торгові рахунки")
+                                        Text(languageManager.tr(.profileAccountsTitle))
                                             .font(TradeTypography.bodyMedium)
                                             .foregroundStyle(palette.primaryText)
-                                        Text(accountsStore.activeAccount?.name ?? "Усі рахунки (\(accountsStore.accounts.count))")
+                                        Text(accountsStore.activeAccount?.name ?? languageManager.tr(.profileAccountsAllCount, accountsStore.accounts.count))
                                             .font(TradeTypography.caption)
                                             .foregroundStyle(palette.mutedText)
                                     }
@@ -91,10 +93,10 @@ struct ProfileSettingsView: View {
                                         .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Депозити та виведення")
+                                        Text(languageManager.tr(.profileDepositsTitle))
                                             .font(TradeTypography.bodyMedium)
                                             .foregroundStyle(palette.primaryText)
-                                        Text("Поповнення і транзакції")
+                                        Text(languageManager.tr(.profileDepositsSubtitle))
                                             .font(TradeTypography.caption)
                                             .foregroundStyle(palette.mutedText)
                                     }
@@ -130,10 +132,10 @@ struct ProfileSettingsView: View {
                                         .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Психологія та дисципліна")
+                                        Text(languageManager.tr(.profilePsychologyTitle))
                                             .font(TradeTypography.bodyMedium)
                                             .foregroundStyle(palette.primaryText)
-                                        Text("Правила, самооцінка та нотатки")
+                                        Text(languageManager.tr(.profilePsychologySubtitle))
                                             .font(TradeTypography.caption)
                                             .foregroundStyle(palette.mutedText)
                                     }
@@ -153,7 +155,7 @@ struct ProfileSettingsView: View {
 
                         // 3. App Settings
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Налаштування", palette: palette)
+                            sectionTitle(languageManager.tr(.profileSectionSettings), palette: palette)
 
                             Button {
                                 isThemeSheetPresented = true
@@ -166,10 +168,10 @@ struct ProfileSettingsView: View {
                                         .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Тема оформлення")
+                                        Text(languageManager.tr(.profileThemeTitle))
                                             .font(TradeTypography.bodyMedium)
                                             .foregroundStyle(palette.primaryText)
-                                        Text(themeManager.mode.title)
+                                        Text(languageManager.tr(themeManager.mode.titleKey))
                                             .font(TradeTypography.caption)
                                             .foregroundStyle(palette.mutedText)
                                     }
@@ -186,8 +188,49 @@ struct ProfileSettingsView: View {
 
                             Divider().overlay(palette.divider)
 
+                            Menu {
+                                ForEach(AppLanguage.allCases) { option in
+                                    Button {
+                                        languageManager.language = option
+                                    } label: {
+                                        if languageManager.language == option {
+                                            Label(languageManager.tr(option.titleKey), systemImage: "checkmark")
+                                        } else {
+                                            Text(languageManager.tr(option.titleKey))
+                                        }
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "globe")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 32, height: 32)
+                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(languageManager.tr(.profileLanguageTitle))
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Text(languageManager.tr(languageManager.language.titleKey))
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.mutedText)
+                                    }
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            Divider().overlay(palette.divider)
+
                             HStack {
-                                Label("API Сервер", systemImage: "server.rack")
+                                Label(languageManager.tr(.profileApiServer), systemImage: "server.rack")
                                     .font(TradeTypography.bodyMedium)
                                     .foregroundStyle(palette.primaryText)
                                 Spacer()
@@ -201,7 +244,7 @@ struct ProfileSettingsView: View {
 
                                 Link(destination: docsURL) {
                                     HStack {
-                                        Label("Документація OpenAPI", systemImage: "doc.text")
+                                        Label(languageManager.tr(.profileOpenapiDocs), systemImage: "doc.text")
                                             .font(TradeTypography.bodyMedium)
                                             .foregroundStyle(palette.primaryText)
                                         Spacer()
@@ -215,9 +258,45 @@ struct ProfileSettingsView: View {
 
                         Divider().overlay(palette.divider)
 
-                        // 4. Logout
+                        // 4. Support & Donations
+                        VStack(alignment: .leading, spacing: 14) {
+                            sectionTitle(languageManager.tr(.profileSectionSupport), palette: palette)
+
+                            Button {
+                                isDonationSheetPresented = true
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "heart.fill")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 32, height: 32)
+                                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(languageManager.tr(.profileSupportTitle))
+                                            .font(TradeTypography.bodyMedium)
+                                            .foregroundStyle(palette.primaryText)
+                                        Text(languageManager.tr(.profileSupportSubtitle))
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.mutedText)
+                                    }
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        Divider().overlay(palette.divider)
+
+                        // 5. Logout
                         Button(action: onLogout) {
-                            Label("Вийти з акаунту", systemImage: "rectangle.portrait.and.arrow.right")
+                            Label(languageManager.tr(.profileLogout), systemImage: "rectangle.portrait.and.arrow.right")
                                 .font(TradeTypography.bodyMedium.weight(.bold))
                                 .foregroundStyle(palette.errorText)
                                 .frame(maxWidth: .infinity)
@@ -235,10 +314,13 @@ struct ProfileSettingsView: View {
                     .padding(.vertical, 20)
                 }
             }
-            .navigationTitle("Профіль")
+            .navigationTitle(languageManager.tr(.profileTitle))
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $isThemeSheetPresented) {
                 ThemePickerSheet(themeManager: themeManager)
+            }
+            .sheet(isPresented: $isDonationSheetPresented) {
+                DonationSheetView()
             }
         }
     }

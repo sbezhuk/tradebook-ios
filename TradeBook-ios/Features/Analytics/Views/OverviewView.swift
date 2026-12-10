@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OverviewView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     @Bindable var analyticsStore: AnalyticsStore
@@ -45,7 +46,7 @@ struct OverviewView: View {
                                 monthlySummarySection(data.availableMonths, palette: palette)
                             }
                         } else if analyticsStore.isLoading {
-                            ProgressView("Завантаження огляду...")
+                            ProgressView(languageManager.tr(.overviewLoading))
                                 .tint(palette.accent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 48)
@@ -62,19 +63,19 @@ struct OverviewView: View {
                     await reloadAll()
                 }
             }
-            .navigationTitle("Огляд")
+            .navigationTitle(languageManager.tr(.overviewTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Депозити", systemImage: "wallet.bifold") {
+                    Button(languageManager.tr(.overviewToolbarDeposits), systemImage: "wallet.bifold") {
                         onOpenDeposits()
                     }
                     .tint(palette.secondaryText)
 
-                    Button("Нова угода", systemImage: "plus") {
+                    Button(languageManager.tr(.overviewToolbarNewTrade), systemImage: "plus") {
                         isCreatingTrade = true
                     }
                     .tint(palette.accent)
@@ -139,7 +140,7 @@ struct OverviewView: View {
 
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(accountsStore.activeAccount?.name ?? "Загальний баланс (всі рахунки)")
+                Text(accountsStore.activeAccount?.name ?? languageManager.tr(.overviewTotalBalanceAll))
                     .font(TradeTypography.label)
                     .foregroundStyle(palette.mutedText)
 
@@ -150,7 +151,7 @@ struct OverviewView: View {
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Загальний PnL")
+                    Text(languageManager.tr(.overviewTotalPnl))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text(TradeFormatters.signedCurrency(data.overallTotalPnl))
@@ -160,7 +161,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Депозити")
+                    Text(languageManager.tr(.overviewDeposits))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text(TradeFormatters.currency(data.totalDeposits))
@@ -170,7 +171,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Відкриті")
+                    Text(languageManager.tr(.overviewOpenTrades))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text("\(data.summary.openTrades)")
@@ -187,7 +188,7 @@ struct OverviewView: View {
         palette: TradeBookTheme.Palette
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Помісячна статистика")
+            Text(languageManager.tr(.overviewMonthlyStats))
                 .font(TradeTypography.sectionHeader)
                 .textCase(.uppercase)
                 .tracking(0.6)
@@ -202,10 +203,10 @@ struct OverviewView: View {
                     } label: {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(item.label)
+                                Text(CalendarHelper.monthTitle(fromMonthKey: item.month, fallback: item.label, language: languageManager.language))
                                     .font(TradeTypography.bodyMedium)
                                     .foregroundStyle(palette.primaryText)
-                                Text("\(item.tradesCount) угод • WR \(String(format: "%.0f%%", item.winRate))")
+                                Text(languageManager.tr(.insightsItemMeta, item.tradesCount, String(format: "%.0f%%", item.winRate)))
                                     .font(TradeTypography.caption)
                                     .foregroundStyle(palette.mutedText)
                             }
@@ -236,7 +237,7 @@ struct OverviewView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Останні угоди")
+                Text(languageManager.tr(.overviewRecentTrades))
                     .font(TradeTypography.sectionHeader)
                     .textCase(.uppercase)
                     .tracking(0.6)
@@ -244,14 +245,14 @@ struct OverviewView: View {
 
                 Spacer()
 
-                Button("Усі угоди", action: onSeeAllTrades)
+                Button(languageManager.tr(.overviewAllTrades), action: onSeeAllTrades)
                     .font(TradeTypography.label.weight(.semibold))
                     .foregroundStyle(palette.accent)
                     .buttonStyle(.plain)
             }
 
             if tradesStore.trades.isEmpty {
-                Text("Немає угод для відображення")
+                Text(languageManager.tr(.overviewNoTrades))
                     .font(TradeTypography.label)
                     .foregroundStyle(palette.mutedText)
                     .padding(.vertical, 12)

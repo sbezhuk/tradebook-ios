@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TradesJournalView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     @Bindable var tradesStore: TradesStore
@@ -34,7 +35,7 @@ struct TradesJournalView: View {
                                 TextField(
                                     "",
                                     text: $tradesStore.filters.symbol,
-                                    prompt: Text("Пошук за символом (напр. BTC)...")
+                                    prompt: Text(languageManager.tr(.tradesSearchPlaceholder))
                                         .font(TradeTypography.body)
                                         .foregroundStyle(palette.mutedText)
                                 )
@@ -50,7 +51,7 @@ struct TradesJournalView: View {
                                 }
 
                                 if !tradesStore.filters.symbol.isEmpty {
-                                    Button("Очистити", systemImage: "xmark.circle.fill") {
+                                    Button(languageManager.tr(.commonClear), systemImage: "xmark.circle.fill") {
                                         tradesStore.filters.symbol = ""
                                         Task { await reload() }
                                     }
@@ -82,7 +83,7 @@ struct TradesJournalView: View {
                                     sortFilterMenu(palette: palette)
 
                                     if !tradesStore.filters.isEmpty {
-                                        Button("Скинути") {
+                                        Button(languageManager.tr(.commonReset)) {
                                             tradesStore.resetFilters()
                                             Task { await reload() }
                                         }
@@ -112,7 +113,7 @@ struct TradesJournalView: View {
 
                     if tradesStore.isLoading && tradesStore.trades.isEmpty {
                         Section {
-                            ProgressView("Завантаження угод...")
+                            ProgressView(languageManager.tr(.tradesLoading))
                                 .tint(palette.accent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 48)
@@ -146,13 +147,13 @@ struct TradesJournalView: View {
                                             await accountsStore.loadAccounts()
                                         }
                                     } label: {
-                                        Label("Видалити", systemImage: "trash")
+                                        Label(languageManager.tr(.commonDelete), systemImage: "trash")
                                     }
 
                                     Button {
                                         editingTrade = trade
                                     } label: {
-                                        Label("Редагувати", systemImage: "pencil")
+                                        Label(languageManager.tr(.commonEdit), systemImage: "pencil")
                                     }
                                     .tint(palette.accent)
                                 }
@@ -161,7 +162,7 @@ struct TradesJournalView: View {
                                         Button {
                                             closingTrade = trade
                                         } label: {
-                                            Label("Закрити", systemImage: "checkmark.circle")
+                                            Label(languageManager.tr(.commonClose), systemImage: "checkmark.circle")
                                         }
                                         .tint(Color(hex: 0x10B981))
                                     }
@@ -197,7 +198,7 @@ struct TradesJournalView: View {
                     await reload()
                 }
             }
-            .navigationTitle("Журнал угод")
+            .navigationTitle(languageManager.tr(.tradesJournalTitle))
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: tradesStore.filters.symbol) { _, newValue in
                 if newValue.isEmpty {
@@ -209,7 +210,7 @@ struct TradesJournalView: View {
                     AccountSwitcherPill(accountsStore: accountsStore, onTap: onOpenAccounts)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Нова угода", systemImage: "plus") {
+                    Button(languageManager.tr(.overviewToolbarNewTrade), systemImage: "plus") {
                         isCreatingTrade = true
                     }
                     .tint(palette.accent)
@@ -274,14 +275,16 @@ struct TradesJournalView: View {
                     .frame(width: 48, height: 48)
                     .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                Text("Угод не знайдено")
+                Text(languageManager.tr(.tradesEmptyTitle))
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(palette.primaryText)
 
                 Text(
-                    tradesStore.filters.isEmpty
-                        ? "Створіть нову угоду або змініть параметри пошуку чи фільтрації."
-                        : "Спробуйте змінити параметри пошуку або скинути фільтри."
+                    languageManager.tr(
+                        tradesStore.filters.isEmpty
+                            ? .tradesEmptySubtitleNoFilters
+                            : .tradesEmptySubtitleFiltered
+                    )
                 )
                 .font(.subheadline)
                 .foregroundStyle(palette.secondaryText)
@@ -290,7 +293,7 @@ struct TradesJournalView: View {
                 Button {
                     isCreatingTrade = true
                 } label: {
-                    Label("Додати угоду", systemImage: "plus")
+                    Label(languageManager.tr(.tradesAddButton), systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.accentText)
                         .padding(.horizontal, 18)
@@ -307,19 +310,19 @@ struct TradesJournalView: View {
 
     private func statusFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
-            Button("Всі статуси") {
+            Button(languageManager.tr(.tradesFilterAllStatuses)) {
                 tradesStore.filters.status = nil
                 Task { await reload() }
             }
             ForEach(TradeStatus.allCases) { status in
-                Button(status.title) {
+                Button(languageManager.tr(status.titleKey)) {
                     tradesStore.filters.status = status
                     Task { await reload() }
                 }
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.status?.title ?? "Всі статуси",
+                label: tradesStore.filters.status.map { languageManager.tr($0.titleKey) } ?? languageManager.tr(.tradesFilterAllStatuses),
                 isActive: tradesStore.filters.status != nil,
                 palette: palette
             )
@@ -328,19 +331,19 @@ struct TradesJournalView: View {
 
     private func directionFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
-            Button("Всі сторони") {
+            Button(languageManager.tr(.tradesFilterAllDirections)) {
                 tradesStore.filters.direction = nil
                 Task { await reload() }
             }
             ForEach(DirectionType.allCases) { dir in
-                Button(dir.title) {
+                Button(languageManager.tr(dir.titleKey)) {
                     tradesStore.filters.direction = dir
                     Task { await reload() }
                 }
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.direction?.title ?? "Всі сторони",
+                label: tradesStore.filters.direction.map { languageManager.tr($0.titleKey) } ?? languageManager.tr(.tradesFilterAllDirections),
                 isActive: tradesStore.filters.direction != nil,
                 palette: palette
             )
@@ -349,19 +352,19 @@ struct TradesJournalView: View {
 
     private func marketFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
-            Button("Всі ринки") {
+            Button(languageManager.tr(.tradesFilterAllMarkets)) {
                 tradesStore.filters.market = nil
                 Task { await reload() }
             }
             ForEach(MarketType.allCases) { market in
-                Button(market.title) {
+                Button(languageManager.tr(market.titleKey)) {
                     tradesStore.filters.market = market
                     Task { await reload() }
                 }
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.market?.title ?? "Всі ринки",
+                label: tradesStore.filters.market.map { languageManager.tr($0.titleKey) } ?? languageManager.tr(.tradesFilterAllMarkets),
                 isActive: tradesStore.filters.market != nil,
                 palette: palette
             )
@@ -371,14 +374,14 @@ struct TradesJournalView: View {
     private func sortFilterMenu(palette: TradeBookTheme.Palette) -> some View {
         Menu {
             ForEach(TradeSortOption.allCases) { option in
-                Button(option.title) {
+                Button(languageManager.tr(option.titleKey)) {
                     tradesStore.filters.sortBy = option
                     Task { await reload() }
                 }
             }
         } label: {
             filterChip(
-                label: tradesStore.filters.sortBy.title,
+                label: languageManager.tr(tradesStore.filters.sortBy.titleKey),
                 isActive: tradesStore.filters.sortBy != .dateDesc,
                 palette: palette
             )

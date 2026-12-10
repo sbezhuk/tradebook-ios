@@ -3,6 +3,7 @@ import Charts
 
 struct InsightsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     @Bindable var analyticsStore: AnalyticsStore
@@ -37,7 +38,7 @@ struct InsightsView: View {
                         }
 
                         if analyticsStore.isLoading && analyticsStore.analytics == nil {
-                            ProgressView("Завантаження аналітики...")
+                            ProgressView(languageManager.tr(.insightsLoading))
                                 .tint(palette.accent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 60)
@@ -58,7 +59,7 @@ struct InsightsView: View {
                             if !data.byDirection.isEmpty {
                                 Divider().overlay(palette.divider)
                                 breakdownSection(
-                                    title: "За напрямком",
+                                    title: languageManager.tr(.insightsByDirection),
                                     items: data.byDirection,
                                     palette: palette
                                 )
@@ -72,7 +73,7 @@ struct InsightsView: View {
                             if !data.bySymbol.isEmpty {
                                 Divider().overlay(palette.divider)
                                 breakdownSection(
-                                    title: "Топ інструментів",
+                                    title: languageManager.tr(.insightsTopSymbols),
                                     items: Array(data.bySymbol.prefix(6)),
                                     palette: palette
                                 )
@@ -81,7 +82,7 @@ struct InsightsView: View {
                             if !data.byTag.isEmpty {
                                 Divider().overlay(palette.divider)
                                 breakdownSection(
-                                    title: "За тегами",
+                                    title: languageManager.tr(.insightsByTags),
                                     items: Array(data.byTag.prefix(6)),
                                     palette: palette
                                 )
@@ -95,7 +96,7 @@ struct InsightsView: View {
                     await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
                 }
             }
-            .navigationTitle("Аналітика")
+            .navigationTitle(languageManager.tr(.insightsTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -112,7 +113,7 @@ struct InsightsView: View {
                         Image(systemName: "brain.head.profile")
                     }
                     .tint(palette.accent)
-                    .accessibilityLabel("Психологія")
+                    .accessibilityLabel(languageManager.tr(.psychologyTitle))
                 }
             }
         }
@@ -128,7 +129,7 @@ struct InsightsView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Чистий PnL за період")
+                    Text(languageManager.tr(.insightsNetPnlPeriod))
                         .font(TradeTypography.label)
                         .foregroundStyle(palette.mutedText)
 
@@ -154,19 +155,19 @@ struct InsightsView: View {
 
             HStack(spacing: 16) {
                 compactMetric(
-                    title: "Баланс",
+                    title: languageManager.tr(.insightsBalance),
                     value: TradeFormatters.currency(data.currentBalance),
                     color: palette.primaryText,
                     palette: palette
                 )
                 compactMetric(
-                    title: "Win Rate",
+                    title: languageManager.tr(.insightsWinRate),
                     value: String(format: "%.1f%%", summary.winRate),
                     color: summary.winRate >= 50 ? palette.accent : palette.primaryText,
                     palette: palette
                 )
                 compactMetric(
-                    title: "Profit Factor",
+                    title: languageManager.tr(.insightsProfitFactor),
                     value: String(format: "%.2f", summary.profitFactor),
                     color: summary.profitFactor >= 1.5 ? palette.accent : palette.primaryText,
                     palette: palette
@@ -177,48 +178,48 @@ struct InsightsView: View {
 
     private func performanceGrid(_ summary: SummaryStats, palette: TradeBookTheme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("Ключові показники", palette: palette)
+            sectionTitle(languageManager.tr(.insightsKeyMetrics), palette: palette)
 
             LazyVGrid(columns: twoColumns, spacing: 14) {
                 statCell(
-                    title: "Усього угод",
+                    title: languageManager.tr(.insightsTotalTrades),
                     value: "\(summary.totalTrades)",
-                    subtitle: "\(summary.winningTrades)W / \(summary.losingTrades)L",
+                    subtitle: languageManager.tr(.insightsWinLossShort, summary.winningTrades, summary.losingTrades),
                     color: palette.primaryText,
                     palette: palette
                 )
                 statCell(
-                    title: "Дисципліна",
+                    title: languageManager.tr(.insightsDiscipline),
                     value: String(format: "%.0f%%", summary.ruleDisciplineRate),
-                    subtitle: "Дотримання правил",
+                    subtitle: languageManager.tr(.insightsRuleAdherence),
                     color: summary.ruleDisciplineRate >= 80 ? palette.accent : palette.primaryText,
                     palette: palette
                 )
                 statCell(
-                    title: "Середній профіт",
+                    title: languageManager.tr(.insightsAvgProfit),
                     value: TradeFormatters.signedCurrency(summary.averageWin),
-                    subtitle: "Найкраща: \(TradeFormatters.signedCurrency(summary.bestTrade))",
+                    subtitle: languageManager.tr(.insightsBestTrade, TradeFormatters.signedCurrency(summary.bestTrade)),
                     color: palette.accent,
                     palette: palette
                 )
                 statCell(
-                    title: "Середній збиток",
+                    title: languageManager.tr(.insightsAvgLoss),
                     value: TradeFormatters.signedCurrency(summary.averageLoss),
-                    subtitle: "Найгірша: \(TradeFormatters.signedCurrency(summary.worstTrade))",
+                    subtitle: languageManager.tr(.insightsWorstTrade, TradeFormatters.signedCurrency(summary.worstTrade)),
                     color: Color(hex: 0xFB7185),
                     palette: palette
                 )
                 statCell(
-                    title: "Серія перемог",
+                    title: languageManager.tr(.insightsWinStreak),
                     value: "\(summary.maxConsecutiveWins)",
-                    subtitle: "Макс. підряд",
+                    subtitle: languageManager.tr(.insightsMaxStreak),
                     color: palette.primaryText,
                     palette: palette
                 )
                 statCell(
-                    title: "Серія збитків",
+                    title: languageManager.tr(.insightsLossStreak),
                     value: "\(summary.maxConsecutiveLosses)",
-                    subtitle: "Макс. підряд",
+                    subtitle: languageManager.tr(.insightsMaxStreak),
                     color: palette.primaryText,
                     palette: palette
                 )
@@ -228,12 +229,15 @@ struct InsightsView: View {
 
     private func dayOfWeekChartSection(_ items: [BreakdownItem], palette: TradeBookTheme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("PnL за днями тижня", palette: palette)
+            sectionTitle(languageManager.tr(.insightsPnlByWeekday), palette: palette)
 
             Chart(items) { item in
                 BarMark(
-                    x: .value("Day", item.name),
-                    y: .value("PnL", item.totalPnl)
+                    x: .value(
+                        languageManager.tr(.chartAxisDay),
+                        CalendarHelper.localizedWeekdayName(item.name, language: languageManager.language)
+                    ),
+                    y: .value(languageManager.tr(.chartAxisPnl), item.totalPnl)
                 )
                 .foregroundStyle(item.totalPnl >= 0 ? palette.accent : Color(hex: 0xFB7185))
                 .cornerRadius(4)
@@ -281,7 +285,7 @@ struct InsightsView: View {
                             Text(item.name)
                                 .font(TradeTypography.bodyMedium)
                                 .foregroundStyle(palette.primaryText)
-                            Text("\(item.tradesCount) угод • WR \(String(format: "%.0f%%", item.winRate))")
+                            Text(languageManager.tr(.insightsItemMeta, item.tradesCount, String(format: "%.0f%%", item.winRate)))
                                 .font(TradeTypography.caption)
                                 .foregroundStyle(palette.mutedText)
                         }

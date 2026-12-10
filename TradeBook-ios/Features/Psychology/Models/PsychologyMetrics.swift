@@ -1,11 +1,23 @@
 import Foundation
 
 enum PsychologyFilter: String, CaseIterable, Identifiable, Sendable {
-    case all = "Усі"
-    case followed = "За планом"
-    case broken = "Порушення"
+    case all
+    case followed
+    case broken
 
     var id: String { rawValue }
+
+    var titleKey: L10n.Key {
+        switch self {
+        case .all: return .psychologyFilterAll
+        case .followed: return .psychologyFilterFollowed
+        case .broken: return .psychologyFilterBroken
+        }
+    }
+
+    var title: String {
+        L10n.tr(titleKey)
+    }
 }
 
 struct PsychologySummary: Equatable, Sendable {

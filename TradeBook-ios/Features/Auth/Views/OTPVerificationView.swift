@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OTPVerificationView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     @Bindable var viewModel: AuthViewModel
 
     @FocusState private var focusedIndex: Int?
@@ -16,7 +17,7 @@ struct OTPVerificationView: View {
                     viewModel.backToForm()
                 } label: {
                     Label(
-                        viewModel.isRegister ? "Змінити дані реєстрації" : "Назад до форми входу",
+                        languageManager.tr(viewModel.isRegister ? .authOtpBackRegister : .authOtpBackLogin),
                         systemImage: "arrow.left"
                     )
                     .font(.caption.weight(.medium))
@@ -38,11 +39,11 @@ struct OTPVerificationView: View {
                             .strokeBorder(palette.accentSoftBorder, lineWidth: 1)
                     }
 
-                Text(viewModel.isRegister ? "Підтвердження реєстрації" : "Введіть код підтвердження")
+                Text(languageManager.tr(viewModel.isRegister ? .authOtpTitleRegister : .authOtpTitleLogin))
                     .font(.title3.weight(.bold))
                     .foregroundStyle(palette.primaryText)
 
-                Text("6-значний код відправлено на вашу електронну адресу")
+                Text(languageManager.tr(.authOtpSubtitle))
                     .font(.caption)
                     .foregroundStyle(palette.secondaryText)
                     .multilineTextAlignment(.center)
@@ -111,9 +112,9 @@ struct OTPVerificationView: View {
             Group {
                 if viewModel.cooldownSeconds > 0 {
                     HStack(spacing: 4) {
-                        Text("Надіслати код повторно через")
+                        Text(languageManager.tr(.authOtpResendIn))
                             .foregroundStyle(palette.mutedText)
-                        Text("\(viewModel.cooldownSeconds) с")
+                        Text(languageManager.tr(.authOtpSecondsShort, viewModel.cooldownSeconds))
                             .fontWeight(.semibold)
                             .monospacedDigit()
                             .foregroundStyle(palette.secondaryText)
@@ -133,7 +134,7 @@ struct OTPVerificationView: View {
                             } else {
                                 Image(systemName: "arrow.clockwise")
                             }
-                            Text(viewModel.isResending ? "Відправка..." : "Надіслати код повторно")
+                            Text(languageManager.tr(viewModel.isResending ? .authOtpSending : .authOtpResend))
                         }
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.accent)
@@ -158,8 +159,8 @@ struct OTPVerificationView: View {
                     }
                     Text(
                         viewModel.isLoading
-                            ? "Перевірка..."
-                            : (viewModel.isRegister ? "Завершити реєстрацію" : "Підтвердити та увійти")
+                            ? languageManager.tr(.authOtpVerifying)
+                            : languageManager.tr(viewModel.isRegister ? .authOtpCompleteRegistration : .authOtpVerifyAndSignIn)
                     )
                     .font(.subheadline.weight(.bold))
                 }
@@ -176,7 +177,7 @@ struct OTPVerificationView: View {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.shield.fill")
                     .foregroundStyle(palette.accent)
-                Text("Захист через Gmail SMTP & OTP")
+                Text(languageManager.tr(.authOtpFooterProtection))
                     .foregroundStyle(palette.mutedText)
             }
             .font(.caption2)

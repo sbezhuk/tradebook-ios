@@ -5,16 +5,23 @@ import Observation
 @MainActor
 final class DepositsStore {
     private(set) var deposits: [Deposit] = []
+    private(set) var totalCount = 0
     private(set) var totalAmount: Double = 0
     private(set) var totalDeposited: Double = 0
     private(set) var totalWithdrawn: Double = 0
     private(set) var isLoading = false
+    private(set) var isLoadingMore = false
     var errorMessage: String?
 
     private let depositService: DepositServiceProtocol
+    private let pageSize = 30
 
     init(depositService: DepositServiceProtocol = DepositService()) {
         self.depositService = depositService
+    }
+
+    var hasMore: Bool {
+        deposits.count < totalCount
     }
 
     func filteredDeposits(by filter: DepositHistoryFilter) -> [Deposit] {
@@ -34,8 +41,32 @@ final class DepositsStore {
         defer { isLoading = false }
 
         do {
-            let response = try await depositService.getDeposits(accountId: accountId)
+            let response = try await depositService.getDeposits(accountId: accountId, skip: 0, limit: pageSize)
             deposits = response.items
+            totalCount = response.count
+            totalAmount = response.totalAmount
+            totalDeposited = response.totalDeposited ?? deposits.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
+            totalWithdrawn = response.totalWithdrawn ?? abs(deposits.filter { $0.amount < 0 }.reduce(0) { $0 + $1.amount })
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func loadMore(accountId: Int?) async {
+        guard hasMore, !isLoading, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+
+        do {
+            let response = try await depositService.getDeposits(
+                accountId: accountId,
+                skip: deposits.count,
+                limit: pageSize
+            )
+            let existingIds = Set(deposits.map(\.id))
+            let newItems = response.items.filter { !existingIds.contains($0.id) }
+            deposits.append(contentsOf: newItems)
+            totalCount = response.count
             totalAmount = response.totalAmount
             totalDeposited = response.totalDeposited ?? deposits.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
             totalWithdrawn = response.totalWithdrawn ?? abs(deposits.filter { $0.amount < 0 }.reduce(0) { $0 + $1.amount })
@@ -64,10 +95,12 @@ final class DepositsStore {
     func deleteDeposit(id: Int) async throws {
         try await depositService.deleteDeposit(id: id)
         deposits.removeAll { $0.id == id }
+        totalCount = max(0, totalCount - 1)
     }
 
     func reset() {
         deposits = []
+        totalCount = 0
         totalAmount = 0
         totalDeposited = 0
         totalWithdrawn = 0

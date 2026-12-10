@@ -3,6 +3,7 @@ import SwiftUI
 struct TradeFormSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     let tradesStore: TradesStore
@@ -88,8 +89,8 @@ struct TradeFormSheet: View {
     }
 
     private var navigationTitleText: String {
-        if closeMode { return "Закрити угоду" }
-        return editingTrade == nil ? "Нова угода" : "Редагувати угоду"
+        if closeMode { return languageManager.tr(.tradeFormCloseTitle) }
+        return languageManager.tr(editingTrade == nil ? .tradeFormNewTitle : .tradeFormEditTitle)
     }
 
     var body: some View {
@@ -107,11 +108,11 @@ struct TradeFormSheet: View {
 
                         // 1. Basic Info
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Основне", palette: palette)
+                            sectionTitle(languageManager.tr(.tradeFormSectionGeneral), palette: palette)
 
                             if !accountsStore.accounts.isEmpty {
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("Торговий рахунок")
+                                    Text(languageManager.tr(.tradeFormAccount))
                                         .font(TradeTypography.label)
                                         .foregroundStyle(palette.secondaryText)
 
@@ -137,7 +138,7 @@ struct TradeFormSheet: View {
                                                 .frame(width: 9, height: 9)
                                                 .frame(width: 16)
 
-                                            Text(selectedAccount?.name ?? "Оберіть рахунок")
+                                            Text(selectedAccount?.name ?? languageManager.tr(.tradeFormSelectAccount))
                                                 .font(TradeTypography.bodyMedium)
                                                 .foregroundStyle(palette.primaryText)
 
@@ -169,36 +170,36 @@ struct TradeFormSheet: View {
                             }
 
                             GlassTextField(
-                                label: "Торгова пара (напр. BTC/USDT)",
+                                label: languageManager.tr(.tradeFormSymbol),
                                 placeholder: "BTC/USDT",
                                 systemImage: "bitcoinsign.circle",
                                 text: $symbol
                             )
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Напрямок")
+                                Text(languageManager.tr(.tradeFormDirection))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
                                 GlassSegmentedPicker(
                                     options: DirectionType.allCases,
                                     selection: $direction
-                                ) { $0.title }
+                                ) { languageManager.tr($0.titleKey) }
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Статус")
+                                Text(languageManager.tr(.tradeFormStatus))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
                                 GlassSegmentedPicker(
                                     options: TradeStatus.allCases,
                                     selection: $status
-                                ) { $0.title }
+                                ) { languageManager.tr($0.titleKey) }
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Ринок")
+                                Text(languageManager.tr(.tradeFormMarket))
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(palette.secondaryText)
 
@@ -209,7 +210,7 @@ struct TradeFormSheet: View {
                                             Button {
                                                 market = m
                                             } label: {
-                                                Text(m.title)
+                                                Text(languageManager.tr(m.titleKey))
                                                     .font(.caption.weight(.semibold))
                                                     .foregroundStyle(selected ? palette.accentText : palette.secondaryText)
                                                     .padding(.horizontal, 12)
@@ -233,11 +234,11 @@ struct TradeFormSheet: View {
 
                         // 2. Prices, Quantities & Dates
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Ціни та виконання", palette: palette)
+                            sectionTitle(languageManager.tr(.tradeFormSectionExecution), palette: palette)
 
                             HStack(spacing: 12) {
                                 GlassTextField(
-                                    label: "Ціна входу",
+                                    label: languageManager.tr(.tradeFormEntryPrice),
                                     placeholder: "0.00",
                                     systemImage: "arrow.down.right",
                                     text: $entryPriceText,
@@ -245,7 +246,7 @@ struct TradeFormSheet: View {
                                 )
 
                                 GlassTextField(
-                                    label: "Кількість",
+                                    label: languageManager.tr(.tradeFormQuantity),
                                     placeholder: "1.0",
                                     systemImage: "number",
                                     text: $quantityText,
@@ -255,7 +256,7 @@ struct TradeFormSheet: View {
 
                             if status == .closed || !exitPriceText.isEmpty {
                                 GlassTextField(
-                                    label: "Ціна виходу",
+                                    label: languageManager.tr(.tradeFormExitPrice),
                                     placeholder: "0.00",
                                     systemImage: "arrow.up.right",
                                     text: $exitPriceText,
@@ -265,16 +266,16 @@ struct TradeFormSheet: View {
 
                             HStack(spacing: 12) {
                                 GlassTextField(
-                                    label: "Stop Loss",
-                                    placeholder: "Необовʼязково",
+                                    label: languageManager.tr(.tradeFormStopLoss),
+                                    placeholder: languageManager.tr(.commonOptional),
                                     systemImage: "shield.slash",
                                     text: $stopLossText,
                                     keyboardType: .decimalPad
                                 )
 
                                 GlassTextField(
-                                    label: "Take Profit",
-                                    placeholder: "Необовʼязково",
+                                    label: languageManager.tr(.tradeFormTakeProfit),
+                                    placeholder: languageManager.tr(.commonOptional),
                                     systemImage: "target",
                                     text: $takeProfitText,
                                     keyboardType: .decimalPad
@@ -283,7 +284,7 @@ struct TradeFormSheet: View {
 
                             HStack(spacing: 12) {
                                 GlassTextField(
-                                    label: "Комісія ($)",
+                                    label: languageManager.tr(.tradeFormFees),
                                     placeholder: "0.00",
                                     systemImage: "percent",
                                     text: $feesText,
@@ -291,7 +292,7 @@ struct TradeFormSheet: View {
                                 )
 
                                 GlassTextField(
-                                    label: "Фандінг ($)",
+                                    label: languageManager.tr(.tradeFormFunding),
                                     placeholder: "0.00",
                                     systemImage: "dollarsign.arrow.circlepath",
                                     text: $fundingText,
@@ -301,8 +302,8 @@ struct TradeFormSheet: View {
 
                             if status == .closed {
                                 GlassTextField(
-                                    label: "Ручний PnL (необовʼязково)",
-                                    placeholder: "Авторозрахунок за цінами",
+                                    label: languageManager.tr(.tradeFormManualPnl),
+                                    placeholder: languageManager.tr(.tradeFormManualPnlPlaceholder),
                                     systemImage: "dollarsign.circle",
                                     text: $manualPnlText,
                                     keyboardType: .numbersAndPunctuation
@@ -310,14 +311,14 @@ struct TradeFormSheet: View {
                             }
 
                             GlassDateField(
-                                label: "Дата входу",
+                                label: languageManager.tr(.tradeFormEntryDate),
                                 systemImage: "calendar",
                                 date: $entryDate
                             )
 
                             if status == .closed {
                                 GlassDateField(
-                                    label: "Дата виходу",
+                                    label: languageManager.tr(.tradeFormExitDate),
                                     systemImage: "clock",
                                     date: $exitDate
                                 )
@@ -328,10 +329,10 @@ struct TradeFormSheet: View {
 
                         // 3. Psychology & Notes
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Психологія та нотатки", palette: palette)
+                            sectionTitle(languageManager.tr(.tradeFormSectionPsychology), palette: palette)
 
                             GlassTextField(
-                                label: "Теги (через кому)",
+                                label: languageManager.tr(.tradeFormTags),
                                 placeholder: "Breakout, FVG, NYSession",
                                 systemImage: "tag",
                                 text: $tagsText
@@ -370,7 +371,7 @@ struct TradeFormSheet: View {
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Оцінка дисципліни: \(disciplineRating)/5")
+                                Text(languageManager.tr(.tradeFormDisciplineRating, disciplineRating))
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(palette.secondaryText)
 
@@ -388,25 +389,25 @@ struct TradeFormSheet: View {
                                 }
                             }
 
-                            Toggle("Дотримався торгових правил", isOn: $followedRules)
+                            Toggle(languageManager.tr(.tradeFormFollowedRules), isOn: $followedRules)
                                 .font(TradeTypography.bodyMedium)
                                 .foregroundStyle(palette.primaryText)
                                 .tint(palette.accent.opacity(0.85))
 
                             GlassTextEditor(
-                                label: "Нотатки сетапу",
-                                placeholder: "Опишіть ідею входу, контекст ринку та ключові рівні...",
+                                label: languageManager.tr(.tradeFormSetupNotes),
+                                placeholder: languageManager.tr(.tradeFormSetupNotesPlaceholder),
                                 text: $setupNotes
                             )
 
                             GlassTextEditor(
-                                label: "Аналіз після угоди",
-                                placeholder: "Висновки, помилки та що можна покращити наступного разу...",
+                                label: languageManager.tr(.tradeFormPostTradeNotes),
+                                placeholder: languageManager.tr(.tradeFormPostTradeNotesPlaceholder),
                                 text: $postTradeNotes
                             )
 
                             GlassTextField(
-                                label: "Посилання на графік",
+                                label: languageManager.tr(.tradeFormChartUrl),
                                 placeholder: "https://www.tradingview.com/...",
                                 systemImage: "link",
                                 text: $chartUrl,
@@ -425,7 +426,13 @@ struct TradeFormSheet: View {
                                         .tint(palette.accentText)
                                         .controlSize(.small)
                                 }
-                                Text(closeMode ? "Підтвердити закриття" : (editingTrade == nil ? "Зберегти угоду" : "Оновити угоду"))
+                                Text(
+                                    languageManager.tr(
+                                        closeMode
+                                            ? .tradeFormSubmitClose
+                                            : (editingTrade == nil ? .tradeFormSubmitCreate : .tradeFormSubmitUpdate)
+                                    )
+                                )
                                     .font(.subheadline.weight(.bold))
                             }
                             .foregroundStyle(palette.accentText)
@@ -446,12 +453,12 @@ struct TradeFormSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Скасувати") {
+                    Button(languageManager.tr(.commonCancel)) {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(closeMode ? "Закрити" : "Зберегти") {
+                    Button(languageManager.tr(closeMode ? .commonClose : .commonSave)) {
                         Task {
                             await save()
                         }
@@ -495,21 +502,21 @@ struct TradeFormSheet: View {
     private func save() async {
         let cleanSymbol = symbol.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanSymbol.isEmpty else {
-            errorMessage = "Вкажіть торгову пару (напр. BTC/USDT)"
+            errorMessage = languageManager.tr(.tradeFormErrorSymbol)
             return
         }
         guard let entryPrice = parseDecimal(entryPriceText), entryPrice > 0 else {
-            errorMessage = "Вкажіть коректну ціну входу (> 0)"
+            errorMessage = languageManager.tr(.tradeFormErrorEntryPrice)
             return
         }
         guard let quantity = parseDecimal(quantityText), quantity > 0 else {
-            errorMessage = "Вкажіть коректну кількість (> 0)"
+            errorMessage = languageManager.tr(.tradeFormErrorQuantity)
             return
         }
 
         let exitPrice = parseDecimal(exitPriceText)
         if status == .closed && exitPrice == nil && parseDecimal(manualPnlText) == nil {
-            errorMessage = "Для закритої угоди вкажіть ціну виходу або ручний PnL"
+            errorMessage = languageManager.tr(.tradeFormErrorExitOrPnl)
             return
         }
 

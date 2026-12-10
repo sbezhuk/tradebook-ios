@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ThemePillSwitcher: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     @Bindable var themeManager: ThemeManager
 
     var body: some View {
@@ -27,7 +28,7 @@ struct ThemePillSwitcher: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(mode.title)
+                .accessibilityLabel(languageManager.tr(mode.titleKey))
                 .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }

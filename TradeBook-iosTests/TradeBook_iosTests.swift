@@ -64,7 +64,7 @@ struct TradeBook_iosTests {
         await viewModel.submitForm()
 
         #expect(viewModel.step == .form)
-        #expect(viewModel.errorMessage == "Пароль має містити щонайменше 6 символів")
+        #expect(viewModel.errorMessage == L10n.tr(.authErrorPasswordMinLength))
     }
 
     @MainActor
@@ -87,18 +87,6 @@ struct TradeBook_iosTests {
         await viewModel.submitOtp()
         #expect(store.isAuthenticated == true)
         #expect(store.currentUser?.username == "alex")
-    }
-
-    @MainActor
-    @Test func demoLoginAuthenticatesImmediately() async {
-        let mock = MockAuthService()
-        let store = AuthStore(authService: mock)
-        let viewModel = AuthViewModel(authStore: store)
-
-        await viewModel.loginDemo()
-
-        #expect(store.isAuthenticated == true)
-        #expect(store.currentUser?.username == "trader")
     }
 
     @Test func decodesAccountListResponse() throws {
@@ -306,10 +294,12 @@ struct TradeBook_iosTests {
         await store.loadAnalytics(accountId: nil)
 
         #expect(store.selectedMonth == "2026-12")
-        #expect(store.activeMonthLabel == "Грудень 2026")
+        #expect(store.activeMonthLabel(language: .uk) == "Грудень 2026")
+        #expect(store.activeMonthLabel(language: .en) == "December 2026")
 
         await store.selectMonth("", accountId: nil)
-        #expect(store.activeMonthLabel == "Всі місяці")
+        #expect(store.activeMonthLabel(language: .uk) == "Всі місяці")
+        #expect(store.activeMonthLabel(language: .en) == "All Months")
     }
 
     @Test func calendarHelperBuildsAlignedMonthGridAndFormatsPnl() {
@@ -335,7 +325,43 @@ struct TradeBook_iosTests {
         #expect(dec8?.stats?.tradesCount == 3)
         #expect(CalendarHelper.formatCompactCellPnl(1250.0) == "+$1.2k")
         #expect(CalendarHelper.formatCompactCellPnl(-45.5) == "-$45.50")
-        #expect(CalendarHelper.monthTitle(year: 2026, month: 12) == "Грудень 2026")
+        #expect(CalendarHelper.monthTitle(year: 2026, month: 12, language: .uk) == "Грудень 2026")
+        #expect(CalendarHelper.monthTitle(year: 2026, month: 12, language: .en) == "December 2026")
+        #expect(CalendarHelper.localizedWeekdayName("Вівторок", language: .en) == "Tuesday")
+        #expect(CalendarHelper.localizedWeekdayName("П'ятниця", language: .en) == "Friday")
+        #expect(CalendarHelper.localizedWeekdayName("Wednesday", language: .uk) == "Середа")
+    }
+
+    @Test func allLocalizationKeysResolveInEnglishAndUkrainian() {
+        for key in L10n.Key.allCases {
+            let enValue = L10n.tr(key, language: .en)
+            let ukValue = L10n.tr(key, language: .uk)
+            #expect(!enValue.isEmpty, "Empty EN value for key: \(key.rawValue)")
+            #expect(!ukValue.isEmpty, "Empty UK value for key: \(key.rawValue)")
+            #expect(enValue != key.rawValue, "Missing EN translation for key: \(key.rawValue)")
+            #expect(ukValue != key.rawValue, "Missing UK translation for key: \(key.rawValue)")
+        }
+    }
+
+    @MainActor
+    @Test func languageManagerSwitchesAppLanguageBetweenEnglishAndUkrainian() {
+        let previous = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(previous) }
+
+        let manager = LanguageManager()
+        manager.language = .uk
+        #expect(manager.tr(.tabInsights) == "Аналітика")
+        #expect(manager.tr(.profileLogout) == "Вийти з акаунту")
+        #expect(MainTab.profile.title == "Профіль")
+        #expect(TradeStatus.open.title == "Відкрита")
+        #expect(APIError.invalidURL.errorDescription == "Некоректна адреса сервера")
+
+        manager.language = .en
+        #expect(manager.tr(.tabInsights) == "Analytics")
+        #expect(manager.tr(.profileLogout) == "Sign Out")
+        #expect(MainTab.profile.title == "Profile")
+        #expect(TradeStatus.open.title == "Open")
+        #expect(APIError.invalidURL.errorDescription == "Invalid server URL")
     }
 
     @Test func decodesDepositListResponse() throws {
@@ -434,7 +460,7 @@ struct TradeBook_iosTests {
 
 @MainActor
 private final class MockDepositService: DepositServiceProtocol {
-    func getDeposits(accountId: Int?) async throws -> DepositListResponse {
+    func getDeposits(accountId: Int?, skip: Int, limit: Int) async throws -> DepositListResponse {
         DepositListResponse(
             items: [
                 Deposit(
@@ -546,7 +572,7 @@ private final class MockTradeService: TradeServiceProtocol {
 
 @MainActor
 private final class MockAccountService: AccountServiceProtocol {
-    func getAccounts() async throws -> AccountListResponse {
+    func getAccounts(skip: Int, limit: Int) async throws -> AccountListResponse {
         AccountListResponse(
             items: [
                 TradingAccount(

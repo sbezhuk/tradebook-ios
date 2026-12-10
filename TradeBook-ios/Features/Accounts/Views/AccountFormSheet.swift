@@ -3,6 +3,7 @@ import SwiftUI
 struct AccountFormSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     let editingAccount: TradingAccount?
@@ -41,17 +42,17 @@ struct AccountFormSheet: View {
                         }
 
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Основне", palette: palette)
+                            sectionTitle(languageManager.tr(.accountsFormSectionGeneral), palette: palette)
 
                             GlassTextField(
-                                label: "Назва рахунку",
-                                placeholder: "Напр. Hyperliquid Main",
+                                label: languageManager.tr(.accountsFormName),
+                                placeholder: languageManager.tr(.accountsFormNamePlaceholder),
                                 systemImage: "briefcase",
                                 text: $name
                             )
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Платформа")
+                                Text(languageManager.tr(.accountsFormPlatform))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
@@ -62,7 +63,7 @@ struct AccountFormSheet: View {
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Тип рахунку")
+                                Text(languageManager.tr(.accountsFormType))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
@@ -73,7 +74,7 @@ struct AccountFormSheet: View {
                                             Button {
                                                 accountType = type
                                             } label: {
-                                                Text(type.title)
+                                                Text(languageManager.tr(type.titleKey))
                                                     .font(TradeTypography.label.weight(selected ? .semibold : .medium))
                                                     .foregroundStyle(selected ? palette.accentText : palette.secondaryText)
                                                     .padding(.horizontal, 12)
@@ -97,10 +98,10 @@ struct AccountFormSheet: View {
                         Divider().overlay(palette.divider)
 
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Вигляд та параметри", palette: palette)
+                            sectionTitle(languageManager.tr(.accountsFormSectionAppearance), palette: palette)
 
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("Колір індикатора")
+                                Text(languageManager.tr(.accountsFormColor))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.secondaryText)
 
@@ -121,17 +122,17 @@ struct AccountFormSheet: View {
                                                 }
                                         }
                                         .buttonStyle(.plain)
-                                        .accessibilityLabel("Колір \(hex)")
+                                        .accessibilityLabel(languageManager.tr(.accountsFormColorA11y, hex))
                                     }
                                 }
                             }
 
                             Toggle(isOn: $isDefault) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Основний рахунок")
+                                    Text(languageManager.tr(.accountsFormDefaultToggle))
                                         .font(TradeTypography.bodyMedium)
                                         .foregroundStyle(palette.primaryText)
-                                    Text("Використовувати за замовчуванням для нових угод")
+                                    Text(languageManager.tr(.accountsFormDefaultSubtitle))
                                         .font(TradeTypography.caption)
                                         .foregroundStyle(palette.mutedText)
                                 }
@@ -150,7 +151,7 @@ struct AccountFormSheet: View {
                                         .tint(palette.accentText)
                                         .controlSize(.small)
                                 }
-                                Text(editingAccount == nil ? "Створити рахунок" : "Зберегти зміни")
+                                Text(languageManager.tr(editingAccount == nil ? .accountsFormCreateButton : .commonSaveChanges))
                                     .font(TradeTypography.bodyMedium.weight(.bold))
                             }
                             .foregroundStyle(palette.accentText)
@@ -167,16 +168,16 @@ struct AccountFormSheet: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
-            .navigationTitle(editingAccount == nil ? "Новий рахунок" : "Редагувати рахунок")
+            .navigationTitle(languageManager.tr(editingAccount == nil ? .accountsFormNewTitle : .accountsFormEditTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Скасувати") {
+                    Button(languageManager.tr(.commonCancel)) {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Зберегти") {
+                    Button(languageManager.tr(.commonSave)) {
                         Task { await save() }
                     }
                     .tint(palette.accent)
@@ -197,7 +198,7 @@ struct AccountFormSheet: View {
     private func save() async {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty else {
-            errorMessage = "Введіть назву рахунку"
+            errorMessage = languageManager.tr(.accountsFormErrorEmptyName)
             return
         }
 

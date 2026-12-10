@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var authStore = AuthStore()
     @State private var themeManager = ThemeManager()
+    @State private var languageManager = LanguageManager()
 
     var body: some View {
         Group {
@@ -19,6 +20,8 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(themeManager.mode.colorScheme)
+        .environment(\.locale, languageManager.locale)
+        .environment(languageManager)
         .task {
             await authStore.restoreSession()
         }

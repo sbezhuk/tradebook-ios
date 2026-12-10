@@ -3,6 +3,7 @@ import SwiftUI
 struct AccountsSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
 
@@ -43,10 +44,10 @@ struct AccountsSheetView: View {
                                     .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Всі рахунки")
+                                    Text(languageManager.tr(.accountsAll))
                                         .font(TradeTypography.symbol)
                                         .foregroundStyle(palette.primaryText)
-                                    Text("Сумарна статистика (\(accountsStore.accounts.count))")
+                                    Text(languageManager.tr(.accountsTotalStats, accountsStore.accounts.count))
                                         .font(TradeTypography.caption)
                                         .foregroundStyle(palette.mutedText)
                                 }
@@ -70,7 +71,7 @@ struct AccountsSheetView: View {
 
                         Divider().overlay(palette.divider)
 
-                        Text("Рахунки")
+                        Text(languageManager.tr(.accountsSectionList))
                             .font(TradeTypography.sectionHeader)
                             .textCase(.uppercase)
                             .tracking(0.6)
@@ -79,17 +80,31 @@ struct AccountsSheetView: View {
                         VStack(spacing: 0) {
                             ForEach(Array(accountsStore.accounts.enumerated()), id: \.element.id) { index, account in
                                 accountRow(account, palette: palette)
+                                    .onAppear {
+                                        if account.id == accountsStore.accounts.last?.id, accountsStore.hasMore {
+                                            Task {
+                                                await accountsStore.loadMore()
+                                            }
+                                        }
+                                    }
 
                                 if index < accountsStore.accounts.count - 1 {
                                     Divider().overlay(palette.divider)
                                 }
+                            }
+
+                            if accountsStore.isLoadingMore {
+                                ProgressView()
+                                    .tint(palette.accent)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
                             }
                         }
 
                         Button {
                             isCreatingAccount = true
                         } label: {
-                            Label("Додати рахунок", systemImage: "plus")
+                            Label(languageManager.tr(.accountsAdd), systemImage: "plus")
                                 .font(TradeTypography.bodyMedium.weight(.bold))
                                 .foregroundStyle(palette.accentText)
                                 .frame(maxWidth: .infinity)
@@ -103,16 +118,16 @@ struct AccountsSheetView: View {
                     .padding(.vertical, 20)
                 }
             }
-            .navigationTitle("Торгові рахунки")
+            .navigationTitle(languageManager.tr(.accountsTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Готово") {
+                    Button(languageManager.tr(.commonDone)) {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Додати", systemImage: "plus") {
+                    Button(languageManager.tr(.commonAdd), systemImage: "plus") {
                         isCreatingAccount = true
                     }
                     .tint(palette.accent)
@@ -125,43 +140,43 @@ struct AccountsSheetView: View {
                 AccountFormSheet(accountsStore: accountsStore, editingAccount: account)
             }
             .confirmationDialog(
-                "Очистити угоди рахунку?",
+                languageManager.tr(.accountsClearDialogTitle),
                 isPresented: Binding(
                     get: { accountToClear != nil },
                     set: { if !$0 { accountToClear = nil } }
                 ),
                 presenting: accountToClear
             ) { account in
-                Button("Видалити всі угоди (\(account.tradesCount))", role: .destructive) {
+                Button(languageManager.tr(.accountsClearDialogConfirm, account.tradesCount), role: .destructive) {
                     Task {
                         await clearTrades(for: account)
                     }
                 }
-                Button("Скасувати", role: .cancel) {}
+                Button(languageManager.tr(.commonCancel), role: .cancel) {}
             } message: { account in
-                Text("Усі угоди рахунку «\(account.name)» будуть видалені безповоротно.")
+                Text(languageManager.tr(.accountsClearDialogMessage, account.name))
             }
             .confirmationDialog(
-                "Видалити рахунок?",
+                languageManager.tr(.accountsDeleteDialogTitle),
                 isPresented: Binding(
                     get: { accountToDelete != nil },
                     set: { if !$0 { accountToDelete = nil } }
                 ),
                 presenting: accountToDelete
             ) { account in
-                Button("Видалити рахунок і його дані", role: .destructive) {
+                Button(languageManager.tr(.accountsDeleteDialogWithData), role: .destructive) {
                     Task {
                         await deleteAccount(account, deleteData: true)
                     }
                 }
-                Button("Видалити лише рахунок", role: .destructive) {
+                Button(languageManager.tr(.accountsDeleteDialogAccountOnly), role: .destructive) {
                     Task {
                         await deleteAccount(account, deleteData: false)
                     }
                 }
-                Button("Скасувати", role: .cancel) {}
+                Button(languageManager.tr(.commonCancel), role: .cancel) {}
             } message: { account in
-                Text("Оберіть, що зробити з угодами та депозитами рахунку «\(account.name)».")
+                Text(languageManager.tr(.accountsDeleteDialogMessage, account.name))
             }
         }
     }
@@ -189,7 +204,7 @@ struct AccountsSheetView: View {
                                 .foregroundStyle(palette.primaryText)
 
                             if account.isDefault {
-                                Text("Основний")
+                                Text(languageManager.tr(.accountsDefaultBadge))
                                     .font(TradeTypography.badge)
                                     .foregroundStyle(palette.accent)
                                     .padding(.horizontal, 7)
@@ -198,7 +213,7 @@ struct AccountsSheetView: View {
                             }
                         }
 
-                        Text("\(account.platformDisplay) • \(account.accountTypeDisplay) • \(account.tradesCount) угод")
+                        Text(languageManager.tr(.accountsRowMeta, account.platformDisplay, account.accountTypeDisplay, account.tradesCount))
                             .font(TradeTypography.caption)
                             .foregroundStyle(palette.mutedText)
                     }
@@ -229,7 +244,7 @@ struct AccountsSheetView: View {
                 Button {
                     editingAccount = account
                 } label: {
-                    Label("Редагувати", systemImage: "pencil")
+                    Label(languageManager.tr(.commonEdit), systemImage: "pencil")
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.secondaryText)
                 }
@@ -239,7 +254,7 @@ struct AccountsSheetView: View {
                     Button {
                         accountToClear = account
                     } label: {
-                        Label("Очистити угоди", systemImage: "eraser")
+                        Label(languageManager.tr(.accountsClearTrades), systemImage: "eraser")
                             .font(TradeTypography.caption)
                             .foregroundStyle(palette.secondaryText)
                     }
@@ -252,7 +267,7 @@ struct AccountsSheetView: View {
                     Button {
                         accountToDelete = account
                     } label: {
-                        Label("Видалити", systemImage: "trash")
+                        Label(languageManager.tr(.commonDelete), systemImage: "trash")
                             .font(TradeTypography.caption)
                             .foregroundStyle(palette.errorText)
                     }
@@ -269,7 +284,7 @@ struct AccountsSheetView: View {
         actionInfo = nil
         do {
             let deleted = try await accountsStore.clearAccountTrades(id: account.id)
-            actionInfo = "Видалено угод: \(deleted)"
+            actionInfo = languageManager.tr(.accountsInfoClearedTrades, deleted)
         } catch {
             actionError = error.localizedDescription
         }
@@ -280,7 +295,7 @@ struct AccountsSheetView: View {
         actionInfo = nil
         do {
             try await accountsStore.deleteAccount(id: account.id, deleteData: deleteData)
-            actionInfo = "Рахунок «\(account.name)» видалено"
+            actionInfo = languageManager.tr(.accountsInfoDeleted, account.name)
         } catch {
             actionError = error.localizedDescription
         }

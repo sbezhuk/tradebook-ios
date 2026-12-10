@@ -3,6 +3,7 @@ import SwiftUI
 struct ThemePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     @Bindable var themeManager: ThemeManager
 
     var body: some View {
@@ -33,10 +34,10 @@ struct ThemePickerSheet: View {
                                     )
 
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(mode.title)
+                                    Text(languageManager.tr(mode.titleKey))
                                         .font(TradeTypography.bodyMedium)
                                         .foregroundStyle(palette.primaryText)
-                                    Text(subtitle(for: mode))
+                                    Text(languageManager.tr(mode.subtitleKey))
                                         .font(TradeTypography.caption)
                                         .foregroundStyle(palette.mutedText)
                                 }
@@ -64,11 +65,11 @@ struct ThemePickerSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
             }
-            .navigationTitle("Тема оформлення")
+            .navigationTitle(languageManager.tr(.themeTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") {
+                    Button(languageManager.tr(.commonDone)) {
                         dismiss()
                     }
                 }
@@ -76,13 +77,5 @@ struct ThemePickerSheet: View {
         }
         .presentationDetents([.height(290)])
         .presentationDragIndicator(.visible)
-    }
-
-    private func subtitle(for mode: ThemeMode) -> String {
-        switch mode {
-        case .light: return "Мʼяка лавандова палітра для денного світла"
-        case .dark: return "Глибока фіолетова тема для комфортної роботи"
-        case .system: return "Автоматично за налаштуваннями iOS"
-        }
     }
 }

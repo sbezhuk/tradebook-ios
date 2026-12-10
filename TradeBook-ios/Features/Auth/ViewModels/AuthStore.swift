@@ -75,10 +75,6 @@ final class AuthStore {
         try await authService.resendOtp(email: email, tempToken: tempToken, purpose: purpose)
     }
 
-    func loginDemo() async throws {
-        _ = try await login(usernameOrEmail: "trader", password: "password123")
-    }
-
     func logout() {
         currentUser = nil
         Task {

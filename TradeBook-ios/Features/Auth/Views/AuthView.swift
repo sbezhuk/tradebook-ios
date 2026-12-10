@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AuthView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     @Bindable var themeManager: ThemeManager
     @State private var viewModel: AuthViewModel
 
@@ -32,11 +33,11 @@ struct AuthView: View {
                             .background(palette.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                             .shadow(color: palette.accent.opacity(0.45), radius: 20, x: 0, y: 8)
 
-                        Text("TradeBook")
+                        Text(languageManager.tr(.appName))
                             .font(.largeTitle.weight(.bold))
                             .foregroundStyle(palette.primaryText)
 
-                        Text("Професійний щоденник трейдера з аналітикою")
+                        Text(languageManager.tr(.authTagline))
                             .font(.caption)
                             .foregroundStyle(palette.mutedText)
                             .multilineTextAlignment(.center)
@@ -58,7 +59,7 @@ struct AuthView: View {
                             HStack(spacing: 6) {
                                 Image(systemName: "checkmark.circle")
                                     .foregroundStyle(palette.accent)
-                                Text("Двоетапна автентифікація • Gmail SMTP • JWT")
+                                Text(languageManager.tr(.authFooterSecurity))
                                     .foregroundStyle(palette.mutedText)
                             }
                             .font(.caption2)

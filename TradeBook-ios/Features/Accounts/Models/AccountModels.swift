@@ -27,18 +27,20 @@ enum AccountType: String, CaseIterable, Identifiable, Sendable {
     case futures = "FUTURES"
     case spot = "SPOT"
     case prop = "PROP"
-    case demo = "DEMO"
 
     var id: String { rawValue }
 
-    var title: String {
+    var titleKey: L10n.Key {
         switch self {
-        case .personal: return "Основний"
-        case .futures: return "Фʼючерси"
-        case .spot: return "Спот"
-        case .prop: return "Prop-рахунок"
-        case .demo: return "Демо / Тест"
+        case .personal: return .accountsTypePersonal
+        case .futures: return .accountsTypeFutures
+        case .spot: return .accountsTypeSpot
+        case .prop: return .accountsTypeProp
         }
+    }
+
+    var title: String {
+        L10n.tr(titleKey)
     }
 
     static func displayTitle(for raw: String) -> String {

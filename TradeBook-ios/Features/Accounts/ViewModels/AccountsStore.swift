@@ -7,7 +7,9 @@ final class AccountsStore {
     private static let activeAccountStorageKey = "tradebook_active_account_id"
 
     private(set) var accounts: [TradingAccount] = []
+    private(set) var total = 0
     private(set) var isLoading = false
+    private(set) var isLoadingMore = false
     var errorMessage: String?
 
     var activeAccountId: Int? {
@@ -21,6 +23,11 @@ final class AccountsStore {
     }
 
     private let accountService: AccountServiceProtocol
+    private let pageSize = 30
+
+    var hasMore: Bool {
+        accounts.count < total
+    }
 
     init(accountService: AccountServiceProtocol = AccountService()) {
         self.accountService = accountService
@@ -78,11 +85,28 @@ final class AccountsStore {
         defer { isLoading = false }
 
         do {
-            let response = try await accountService.getAccounts()
+            let response = try await accountService.getAccounts(skip: 0, limit: pageSize)
             accounts = response.items
+            total = response.total
             if let currentId = activeAccountId, !accounts.contains(where: { $0.id == currentId }) {
                 activeAccountId = nil
             }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func loadMore() async {
+        guard hasMore, !isLoading, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+
+        do {
+            let response = try await accountService.getAccounts(skip: accounts.count, limit: pageSize)
+            let existingIds = Set(accounts.map(\.id))
+            let newItems = response.items.filter { !existingIds.contains($0.id) }
+            accounts.append(contentsOf: newItems)
+            total = response.total
         } catch {
             errorMessage = error.localizedDescription
         }

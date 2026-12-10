@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TradeRowCard: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     let trade: Trade
     let account: TradingAccount?
     let showAccountBadge: Bool
@@ -29,14 +30,14 @@ struct TradeRowCard: View {
                         directionBadge(palette: palette)
 
                         if trade.isOpen {
-                            Text("Відкрита")
+                            Text(languageManager.tr(.tradeStatusOpen))
                                 .font(TradeTypography.badge)
                                 .foregroundStyle(palette.warningText)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background(palette.warningBackground, in: Capsule())
                         } else if trade.status.uppercased() == "CANCELLED" {
-                            Text("Скасована")
+                            Text(languageManager.tr(.tradeStatusCancelled))
                                 .font(TradeTypography.badge)
                                 .foregroundStyle(palette.mutedText)
                                 .padding(.horizontal, 7)
@@ -46,7 +47,7 @@ struct TradeRowCard: View {
                     }
 
                     HStack(spacing: 5) {
-                        Text(TradeDateFormatter.display(trade.entryDate))
+                        Text(TradeDateFormatter.display(trade.entryDate, locale: languageManager.locale))
                         if showAccountBadge, let account {
                             Text("•")
                             Circle()
@@ -64,7 +65,7 @@ struct TradeRowCard: View {
 
                 VStack(alignment: .trailing, spacing: 2) {
                     if trade.isOpen {
-                        Text("в процесі")
+                        Text(languageManager.tr(.tradesRowInProgress))
                             .font(TradeTypography.numericSmall)
                             .foregroundStyle(palette.warningText)
                     } else {

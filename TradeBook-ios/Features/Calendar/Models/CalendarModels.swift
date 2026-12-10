@@ -20,11 +20,21 @@ struct CalendarDaySlot: Identifiable, Equatable, Sendable {
 }
 
 enum CalendarHelper {
-    static let weekdayHeaders = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
+    static let weekdayHeaderKeys: [L10n.Key] = [
+        .calendarWeekdayMon, .calendarWeekdayTue, .calendarWeekdayWed,
+        .calendarWeekdayThu, .calendarWeekdayFri, .calendarWeekdaySat,
+        .calendarWeekdaySun
+    ]
 
-    private static let monthNominative = [
-        "Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень",
-        "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень",
+    static var weekdayHeaders: [String] {
+        weekdayHeaderKeys.map { L10n.tr($0) }
+    }
+
+    private static let monthKeys: [L10n.Key] = [
+        .calendarMonth1, .calendarMonth2, .calendarMonth3,
+        .calendarMonth4, .calendarMonth5, .calendarMonth6,
+        .calendarMonth7, .calendarMonth8, .calendarMonth9,
+        .calendarMonth10, .calendarMonth11, .calendarMonth12,
     ]
 
     private static let dayKeyFormatter: DateFormatter = {
@@ -34,9 +44,44 @@ enum CalendarHelper {
         return f
     }()
 
-    static func monthTitle(year: Int, month: Int) -> String {
+    static func monthTitle(year: Int, month: Int, language: AppLanguage? = nil) -> String {
         guard (1...12).contains(month) else { return "\(year)" }
-        return "\(monthNominative[month - 1]) \(year)"
+        return "\(L10n.tr(monthKeys[month - 1], language: language)) \(year)"
+    }
+
+    static func monthTitle(fromMonthKey key: String, fallback: String? = nil, language: AppLanguage? = nil) -> String {
+        if let parsed = parseMonthKey(key) {
+            return monthTitle(year: parsed.year, month: parsed.month, language: language)
+        }
+        return fallback ?? key
+    }
+
+    static func localizedWeekdayName(_ raw: String, language: AppLanguage? = nil) -> String {
+        let normalized = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "ʼ", with: "'")
+
+        let key: L10n.Key? = switch normalized {
+        case "понеділок", "monday": .calendarWeekdayMonday
+        case "вівторок", "tuesday": .calendarWeekdayTuesday
+        case "середа", "wednesday": .calendarWeekdayWednesday
+        case "четвер", "thursday": .calendarWeekdayThursday
+        case "п'ятниця", "friday": .calendarWeekdayFriday
+        case "субота", "saturday": .calendarWeekdaySaturday
+        case "неділя", "sunday": .calendarWeekdaySunday
+        case "пн", "mon": .calendarWeekdayMon
+        case "вт", "tue": .calendarWeekdayTue
+        case "ср", "wed": .calendarWeekdayWed
+        case "чт", "thu": .calendarWeekdayThu
+        case "пт", "fri": .calendarWeekdayFri
+        case "сб", "sat": .calendarWeekdaySat
+        case "нд", "sun": .calendarWeekdaySun
+        default: nil
+        }
+
+        guard let key else { return raw }
+        return L10n.tr(key, language: language)
     }
 
     static func monthKey(year: Int, month: Int) -> String {

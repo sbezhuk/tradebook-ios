@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PnlCalendarView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     @Bindable var analyticsStore: AnalyticsStore
@@ -57,7 +58,7 @@ struct PnlCalendarView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         // 1. Month Navigation Header
                         HStack(spacing: 10) {
-                            Button("Попередній місяць", systemImage: "chevron.left") {
+                            Button(languageManager.tr(.calendarPrevMonth), systemImage: "chevron.left") {
                                 shiftMonth(by: -1)
                             }
                             .labelStyle(.iconOnly)
@@ -70,11 +71,11 @@ struct PnlCalendarView: View {
                             }
                             .buttonStyle(.plain)
 
-                            Text(CalendarHelper.monthTitle(year: currentYear, month: currentMonth))
+                            Text(CalendarHelper.monthTitle(year: currentYear, month: currentMonth, language: languageManager.language))
                                 .font(TradeTypography.sheetTitle)
                                 .foregroundStyle(palette.primaryText)
 
-                            Button("Наступний місяць", systemImage: "chevron.right") {
+                            Button(languageManager.tr(.calendarNextMonth), systemImage: "chevron.right") {
                                 shiftMonth(by: 1)
                             }
                             .labelStyle(.iconOnly)
@@ -89,7 +90,7 @@ struct PnlCalendarView: View {
 
                             Spacer()
 
-                            Button("Сьогодні") {
+                            Button(languageManager.tr(.commonToday)) {
                                 jumpToToday()
                             }
                             .font(TradeTypography.label.weight(.semibold))
@@ -108,8 +109,8 @@ struct PnlCalendarView: View {
                         // 3. Weekday Headers + 7-column Grid
                         VStack(spacing: 8) {
                             LazyVGrid(columns: calendarColumns, spacing: 6) {
-                                ForEach(CalendarHelper.weekdayHeaders, id: \.self) { dayName in
-                                    Text(dayName)
+                                ForEach(CalendarHelper.weekdayHeaderKeys, id: \.self) { dayKey in
+                                    Text(languageManager.tr(dayKey))
                                         .font(TradeTypography.caption)
                                         .foregroundStyle(palette.mutedText)
                                         .frame(maxWidth: .infinity)
@@ -139,7 +140,7 @@ struct PnlCalendarView: View {
                     await reloadData()
                 }
             }
-            .navigationTitle("Календар PnL")
+            .navigationTitle(languageManager.tr(.calendarTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -205,7 +206,7 @@ struct PnlCalendarView: View {
 
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("PnL місяця")
+                Text(languageManager.tr(.calendarMonthlyPnl))
                     .font(TradeTypography.caption)
                     .foregroundStyle(palette.mutedText)
                 Text(TradeFormatters.signedCurrency(totalPnl))
@@ -215,7 +216,7 @@ struct PnlCalendarView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Дні (W / L)")
+                Text(languageManager.tr(.calendarDaysWl))
                     .font(TradeTypography.caption)
                     .foregroundStyle(palette.mutedText)
                 Text("\(winDays) / \(lossDays)")
@@ -225,7 +226,7 @@ struct PnlCalendarView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Угод")
+                Text(languageManager.tr(.calendarTradesLabel))
                     .font(TradeTypography.caption)
                     .foregroundStyle(palette.mutedText)
                 Text("\(totalTrades)")
@@ -281,7 +282,7 @@ struct PnlCalendarView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
 
-                        Text("\(stats.tradesCount) уг.")
+                        Text(languageManager.tr(.calendarCellTradesShort, stats.tradesCount))
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(palette.mutedText)
                     }
@@ -318,7 +319,7 @@ struct PnlCalendarView: View {
                             .font(TradeTypography.symbol)
                             .foregroundStyle(palette.primaryText)
                         if let dayStats {
-                            Text("\(dayStats.tradesCount) угод • WR \(String(format: "%.0f%%", dayStats.winRate))")
+                            Text(languageManager.tr(.calendarDayStats, dayStats.tradesCount, String(format: "%.0f%%", dayStats.winRate)))
                                 .font(TradeTypography.caption)
                                 .foregroundStyle(palette.mutedText)
                         }
@@ -334,7 +335,7 @@ struct PnlCalendarView: View {
                 }
 
                 if dayTrades.isEmpty {
-                    Text("Немає завантажених угод за цей день.")
+                    Text(languageManager.tr(.calendarNoTradesForDay))
                         .font(TradeTypography.label)
                         .foregroundStyle(palette.mutedText)
                         .padding(.vertical, 8)
@@ -366,7 +367,7 @@ struct PnlCalendarView: View {
                 Image(systemName: "hand.tap")
                     .font(.system(size: 13))
                     .foregroundStyle(palette.accent)
-                Text("Торкніться дня у календарі, щоб переглянути його угоди")
+                Text(languageManager.tr(.calendarTapDayHint))
                     .font(TradeTypography.label)
                     .foregroundStyle(palette.mutedText)
             }

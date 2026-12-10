@@ -65,6 +65,7 @@ struct GlassPanel<Content: View>: View {
 
 struct GlassTextField: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let label: String
     let placeholder: String
@@ -120,7 +121,7 @@ struct GlassTextField: View {
 
                 if isSecure {
                     Button(
-                        isPasswordVisible ? "Сховати пароль" : "Показати пароль",
+                        languageManager.tr(isPasswordVisible ? .authFieldHidePassword : .authFieldShowPassword),
                         systemImage: isPasswordVisible ? "eye.slash" : "eye"
                     ) {
                         isPasswordVisible.toggle()
@@ -191,6 +192,7 @@ struct GlassTextEditor: View {
 
 struct GlassDateField: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
 
     let label: String
     let systemImage: String
@@ -217,7 +219,7 @@ struct GlassDateField: View {
                         .foregroundStyle(palette.mutedText)
                         .frame(width: 16)
 
-                    Text(date.formatted(date: .abbreviated, time: .shortened))
+                    Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale)))
                         .font(TradeTypography.numericSmall)
                         .foregroundStyle(palette.primaryText)
 

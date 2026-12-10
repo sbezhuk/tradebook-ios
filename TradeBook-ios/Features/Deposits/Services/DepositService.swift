@@ -1,7 +1,7 @@
 import Foundation
 
 protocol DepositServiceProtocol: Sendable {
-    func getDeposits(accountId: Int?) async throws -> DepositListResponse
+    func getDeposits(accountId: Int?, skip: Int, limit: Int) async throws -> DepositListResponse
     func createOperation(_ request: DepositCreateRequest) async throws -> Deposit
     func deleteDeposit(id: Int) async throws
 }
@@ -13,8 +13,17 @@ final class DepositService: DepositServiceProtocol {
         self.apiClient = apiClient
     }
 
-    func getDeposits(accountId: Int?) async throws -> DepositListResponse {
-        let query = accountId.map { "?account_id=\($0)" } ?? ""
+    func getDeposits(accountId: Int?, skip: Int = 0, limit: Int = 30) async throws -> DepositListResponse {
+        var components = URLComponents()
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "skip", value: String(skip)),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ]
+        if let accountId {
+            items.append(URLQueryItem(name: "account_id", value: String(accountId)))
+        }
+        components.queryItems = items
+        let query = components.percentEncodedQuery.map { "?\($0)" } ?? ""
         return try await apiClient.get("/deposits\(query)", as: DepositListResponse.self)
     }
 

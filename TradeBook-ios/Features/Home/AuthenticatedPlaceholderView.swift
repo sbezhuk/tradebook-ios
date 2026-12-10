@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AuthenticatedPlaceholderView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     let user: User
     @Bindable var themeManager: ThemeManager
     let onLogout: () -> Void
@@ -27,7 +28,7 @@ struct AuthenticatedPlaceholderView: View {
                             .font(.largeTitle)
                             .foregroundStyle(palette.accent)
 
-                        Text("Вітаємо, \(user.username)!")
+                        Text(languageManager.tr(.homeWelcome, user.username))
                             .font(.title2.weight(.bold))
                             .foregroundStyle(palette.primaryText)
 
@@ -35,7 +36,7 @@ struct AuthenticatedPlaceholderView: View {
                             .font(.subheadline)
                             .foregroundStyle(palette.secondaryText)
 
-                        Text("Модуль авторизації працює. Наступний крок — рахунки, угоди та аналітика.")
+                        Text(languageManager.tr(.homePlaceholderSubtitle))
                             .font(.caption)
                             .foregroundStyle(palette.mutedText)
                             .multilineTextAlignment(.center)
@@ -44,7 +45,7 @@ struct AuthenticatedPlaceholderView: View {
                         Button {
                             onLogout()
                         } label: {
-                            Label("Вийти з акаунту", systemImage: "rectangle.portrait.and.arrow.right")
+                            Label(languageManager.tr(.profileLogout), systemImage: "rectangle.portrait.and.arrow.right")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(palette.accentText)
                                 .frame(maxWidth: .infinity)

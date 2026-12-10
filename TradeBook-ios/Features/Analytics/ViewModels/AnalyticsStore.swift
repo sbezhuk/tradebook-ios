@@ -18,17 +18,24 @@ final class AnalyticsStore {
     }
 
     var activeMonthLabel: String {
+        activeMonthLabel(language: nil)
+    }
+
+    func activeMonthLabel(language: AppLanguage?) -> String {
         guard let selectedMonth, !selectedMonth.isEmpty else {
             if selectedMonth == "" {
-                return "Всі місяці"
+                return L10n.tr(.analyticsAllMonths, language: language)
             }
             if let serverMonth = analytics?.selectedMonth,
                let match = analytics?.availableMonths.first(where: { $0.month == serverMonth }) {
-                return match.label
+                return CalendarHelper.monthTitle(fromMonthKey: match.month, fallback: match.label, language: language)
             }
-            return "Всі місяці"
+            return L10n.tr(.analyticsAllMonths, language: language)
         }
-        return analytics?.availableMonths.first(where: { $0.month == selectedMonth })?.label ?? selectedMonth
+        if let match = analytics?.availableMonths.first(where: { $0.month == selectedMonth }) {
+            return CalendarHelper.monthTitle(fromMonthKey: match.month, fallback: match.label, language: language)
+        }
+        return CalendarHelper.monthTitle(fromMonthKey: selectedMonth, language: language)
     }
 
     func selectMonth(_ month: String?, accountId: Int?) async {

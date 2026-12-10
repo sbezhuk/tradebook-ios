@@ -11,15 +11,15 @@ enum APIError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "Некоректна адреса сервера"
+            return L10n.tr(.errorInvalidUrl)
         case .invalidResponse:
-            return "Некоректна відповідь сервера"
+            return L10n.tr(.errorInvalidResponse)
         case .unauthorized(let message):
             return message
         case .serverError(_, let message):
             return message
         case .decodingError:
-            return "Не вдалося обробити відповідь сервера"
+            return L10n.tr(.errorDecoding)
         case .networkError(let message):
             return message
         }

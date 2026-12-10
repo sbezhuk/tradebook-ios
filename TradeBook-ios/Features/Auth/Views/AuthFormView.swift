@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AuthFormView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     @Bindable var viewModel: AuthViewModel
 
     private enum Field: Hashable {
@@ -16,68 +17,14 @@ struct AuthFormView: View {
         let palette = TradeBookTheme.palette(for: colorScheme)
 
         VStack(spacing: 18) {
-            // Quick Demo Button
-            Button {
-                focusedField = nil
-                Task {
-                    await viewModel.loginDemo()
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "sparkles")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(palette.accent)
-                        .frame(width: 36, height: 36)
-                        .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Демо-режим в 1 клік")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(palette.primaryText)
-                        Text("Готові угоди для швидкого ознайомлення")
-                            .font(.caption2)
-                            .foregroundStyle(palette.mutedText)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: "arrow.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.mutedText)
-                }
-                .padding(14)
-                .background(palette.glassSurfaceSubtle, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(palette.accentSoftBorder, lineWidth: 1)
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.isLoading)
-
-            // Divider
-            HStack(spacing: 10) {
-                Rectangle()
-                    .fill(palette.divider)
-                    .frame(height: 1)
-                Text("АБО ВЛАСНИЙ АКАУНТ")
-                    .font(.caption2.weight(.medium))
-                    .tracking(0.8)
-                    .foregroundStyle(palette.mutedText)
-                    .fixedSize()
-                Rectangle()
-                    .fill(palette.divider)
-                    .frame(height: 1)
-            }
-
             // Login / Register Tabs
             HStack(spacing: 0) {
-                tabButton(title: "Вхід", isSelected: !viewModel.isRegister, palette: palette) {
+                tabButton(title: languageManager.tr(.authTabLogin), isSelected: !viewModel.isRegister, palette: palette) {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         viewModel.switchMode(register: false)
                     }
                 }
-                tabButton(title: "Реєстрація", isSelected: viewModel.isRegister, palette: palette) {
+                tabButton(title: languageManager.tr(.authTabRegister), isSelected: viewModel.isRegister, palette: palette) {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         viewModel.switchMode(register: true)
                     }
@@ -97,7 +44,7 @@ struct AuthFormView: View {
             VStack(spacing: 14) {
                 if viewModel.isRegister {
                     GlassTextField(
-                        label: "Email для перевірки OTP",
+                        label: languageManager.tr(.authFieldOtpEmail),
                         placeholder: "alex@gmail.com",
                         systemImage: "envelope",
                         text: $viewModel.email,
@@ -111,8 +58,8 @@ struct AuthFormView: View {
                 }
 
                 GlassTextField(
-                    label: viewModel.isRegister ? "Ім'я користувача" : "Логін або Email",
-                    placeholder: viewModel.isRegister ? "trader_pro" : "trader або email",
+                    label: viewModel.isRegister ? languageManager.tr(.authFieldUsername) : languageManager.tr(.authFieldLoginOrEmail),
+                    placeholder: viewModel.isRegister ? "trader_pro" : languageManager.tr(.authFieldLoginPlaceholder),
                     systemImage: "person",
                     text: viewModel.isRegister ? $viewModel.username : $viewModel.usernameOrEmail,
                     keyboardType: viewModel.isRegister ? .default : .emailAddress,
@@ -124,7 +71,7 @@ struct AuthFormView: View {
                 .onSubmit { focusedField = .password }
 
                 GlassTextField(
-                    label: "Пароль",
+                    label: languageManager.tr(.authFieldPassword),
                     placeholder: "••••••••",
                     systemImage: "lock",
                     text: $viewModel.password,
@@ -156,8 +103,8 @@ struct AuthFormView: View {
                     }
                     Text(
                         viewModel.isLoading
-                            ? "Зачекайте..."
-                            : (viewModel.isRegister ? "Отримати код на Email" : "Увійти")
+                            ? languageManager.tr(.authButtonWait)
+                            : (viewModel.isRegister ? languageManager.tr(.authButtonSendCode) : languageManager.tr(.authButtonSignIn))
                     )
                     .font(.subheadline.weight(.bold))
                 }

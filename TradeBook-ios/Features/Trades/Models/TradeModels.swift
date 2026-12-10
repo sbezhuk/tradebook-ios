@@ -10,15 +10,19 @@ enum MarketType: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var titleKey: L10n.Key {
         switch self {
-        case .crypto: return "Крипто"
-        case .forex: return "Форекс"
-        case .stocks: return "Акції"
-        case .futures: return "Фʼючерси"
-        case .commodities: return "Сировина"
-        case .other: return "Інше"
+        case .crypto: return .tradeMarketCrypto
+        case .forex: return .tradeMarketForex
+        case .stocks: return .tradeMarketStocks
+        case .futures: return .tradeMarketFutures
+        case .commodities: return .tradeMarketCommodities
+        case .other: return .tradeMarketOther
         }
+    }
+
+    var title: String {
+        L10n.tr(titleKey)
     }
 }
 
@@ -28,8 +32,15 @@ enum DirectionType: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var id: String { rawValue }
 
+    var titleKey: L10n.Key {
+        switch self {
+        case .long: return .tradeDirectionLong
+        case .short: return .tradeDirectionShort
+        }
+    }
+
     var title: String {
-        rawValue
+        L10n.tr(titleKey)
     }
 }
 
@@ -40,12 +51,16 @@ enum TradeStatus: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var titleKey: L10n.Key {
         switch self {
-        case .open: return "Відкрита"
-        case .closed: return "Закрита"
-        case .cancelled: return "Скасована"
+        case .open: return .tradeStatusOpen
+        case .closed: return .tradeStatusClosed
+        case .cancelled: return .tradeStatusCancelled
         }
+    }
+
+    var title: String {
+        L10n.tr(titleKey)
     }
 }
 
@@ -57,13 +72,17 @@ enum TradeSortOption: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var titleKey: L10n.Key {
         switch self {
-        case .dateDesc: return "Спочатку нові"
-        case .dateAsc: return "Спочатку старі"
-        case .pnlDesc: return "Найбільший PnL"
-        case .pnlAsc: return "Найменший PnL"
+        case .dateDesc: return .tradeSortDateDesc
+        case .dateAsc: return .tradeSortDateAsc
+        case .pnlDesc: return .tradeSortPnlDesc
+        case .pnlAsc: return .tradeSortPnlAsc
         }
+    }
+
+    var title: String {
+        L10n.tr(titleKey)
     }
 }
 
@@ -230,9 +249,9 @@ enum TradeDateFormatter {
         isoStandard.string(from: date)
     }
 
-    static func display(_ isoString: String?) -> String {
+    static func display(_ isoString: String?, locale: Locale = L10n.currentLocale) -> String {
         guard let date = parse(isoString) else { return "—" }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale))
     }
 }
 

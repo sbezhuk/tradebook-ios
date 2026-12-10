@@ -9,14 +9,18 @@ enum MainTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var titleKey: L10n.Key {
         switch self {
-        case .insights: return "Аналітика"
-        case .overview: return "Огляд"
-        case .trades: return "Журнал"
-        case .calendar: return "Календар"
-        case .profile: return "Профіль"
+        case .insights: return .tabInsights
+        case .overview: return .tabOverview
+        case .trades: return .tabTrades
+        case .calendar: return .tabCalendar
+        case .profile: return .tabProfile
         }
+    }
+
+    var title: String {
+        L10n.tr(titleKey)
     }
 
     var systemImage: String {
@@ -32,6 +36,7 @@ enum MainTab: String, CaseIterable, Identifiable {
 
 struct MainTabView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     let user: User
     @Bindable var themeManager: ThemeManager
     let onLogout: () -> Void
@@ -48,7 +53,7 @@ struct MainTabView: View {
         let palette = TradeBookTheme.palette(for: colorScheme)
 
         TabView(selection: $selectedTab) {
-            Tab(MainTab.insights.title, systemImage: MainTab.insights.systemImage, value: .insights) {
+            Tab(languageManager.tr(MainTab.insights.titleKey), systemImage: MainTab.insights.systemImage, value: .insights) {
                 InsightsView(
                     accountsStore: accountsStore,
                     analyticsStore: analyticsStore,
@@ -57,7 +62,7 @@ struct MainTabView: View {
                 )
             }
 
-            Tab(MainTab.overview.title, systemImage: MainTab.overview.systemImage, value: .overview) {
+            Tab(languageManager.tr(MainTab.overview.titleKey), systemImage: MainTab.overview.systemImage, value: .overview) {
                 OverviewView(
                     accountsStore: accountsStore,
                     analyticsStore: analyticsStore,
@@ -68,7 +73,7 @@ struct MainTabView: View {
                 )
             }
 
-            Tab(MainTab.trades.title, systemImage: MainTab.trades.systemImage, value: .trades) {
+            Tab(languageManager.tr(MainTab.trades.titleKey), systemImage: MainTab.trades.systemImage, value: .trades) {
                 TradesJournalView(
                     accountsStore: accountsStore,
                     tradesStore: tradesStore,
@@ -77,7 +82,7 @@ struct MainTabView: View {
             }
             .badge(accountsStore.displayedOpenTradesCount)
 
-            Tab(MainTab.calendar.title, systemImage: MainTab.calendar.systemImage, value: .calendar) {
+            Tab(languageManager.tr(MainTab.calendar.titleKey), systemImage: MainTab.calendar.systemImage, value: .calendar) {
                 PnlCalendarView(
                     accountsStore: accountsStore,
                     analyticsStore: analyticsStore,
@@ -86,7 +91,7 @@ struct MainTabView: View {
                 )
             }
 
-            Tab(MainTab.profile.title, systemImage: MainTab.profile.systemImage, value: .profile) {
+            Tab(languageManager.tr(MainTab.profile.titleKey), systemImage: MainTab.profile.systemImage, value: .profile) {
                 ProfileSettingsView(
                     user: user,
                     themeManager: themeManager,

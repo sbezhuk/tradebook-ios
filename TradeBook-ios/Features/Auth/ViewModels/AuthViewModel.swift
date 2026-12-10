@@ -62,11 +62,11 @@ final class AuthViewModel {
                 let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
                 let cleanUsername = username.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !cleanEmail.isEmpty, !cleanUsername.isEmpty, !password.isEmpty else {
-                    errorMessage = "Будь ласка, заповніть усі поля"
+                    errorMessage = L10n.tr(.authErrorFillAllFields)
                     return
                 }
                 guard password.count >= 6 else {
-                    errorMessage = "Пароль має містити щонайменше 6 символів"
+                    errorMessage = L10n.tr(.authErrorPasswordMinLength)
                     return
                 }
                 let res = try await authStore.sendRegisterOtp(
@@ -81,7 +81,7 @@ final class AuthViewModel {
             } else {
                 let cleanLogin = usernameOrEmail.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !cleanLogin.isEmpty, !password.isEmpty else {
-                    errorMessage = "Будь ласка, введіть логін або email та пароль"
+                    errorMessage = L10n.tr(.authErrorEnterLoginAndPassword)
                     return
                 }
                 let res = try await authStore.login(usernameOrEmail: cleanLogin, password: password)
@@ -98,23 +98,10 @@ final class AuthViewModel {
         }
     }
 
-    func loginDemo() async {
-        errorMessage = nil
-        infoMessage = nil
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            try await authStore.loginDemo()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
     func submitOtp() async {
         let code = otpCode
         guard code.count == 6 else {
-            errorMessage = "Введіть повний 6-значний код підтвердження"
+            errorMessage = L10n.tr(.authErrorEnterFullOtp)
             return
         }
 
@@ -135,7 +122,7 @@ final class AuthViewModel {
                 )
             } else {
                 guard let tempToken else {
-                    errorMessage = "Сесія завершилась. Будь ласка, введіть логін знову."
+                    errorMessage = L10n.tr(.authErrorOtpSessionExpired)
                     return
                 }
                 try await authStore.verifyLoginOtp(tempToken: tempToken, otpCode: code)
@@ -162,7 +149,7 @@ final class AuthViewModel {
                 response = try await authStore.resendOtp(email: nil, tempToken: tempToken, purpose: .login)
             }
             startCooldown(seconds: response.cooldownSeconds > 0 ? response.cooldownSeconds : 60)
-            infoMessage = "Новий 6-значний код надіслано на вашу пошту"
+            infoMessage = L10n.tr(.authInfoOtpResent)
             resetOtpDigits()
         } catch {
             errorMessage = error.localizedDescription

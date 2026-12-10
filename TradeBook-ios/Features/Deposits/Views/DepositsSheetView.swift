@@ -3,6 +3,7 @@ import SwiftUI
 struct DepositsSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     @Bindable var depositsStore: DepositsStore
@@ -53,7 +54,7 @@ struct DepositsSheetView: View {
 
                         // 2. New Deposit / Withdrawal Form
                         VStack(alignment: .leading, spacing: 14) {
-                            sectionTitle("Нова операція", palette: palette)
+                            sectionTitle(languageManager.tr(.depositsFormSection), palette: palette)
 
                             if let errorMessage {
                                 StatusBanner(kind: .error, message: errorMessage)
@@ -62,14 +63,14 @@ struct DepositsSheetView: View {
                             GlassSegmentedPicker(
                                 options: DepositOperationType.allCases,
                                 selection: $operationType
-                            ) { $0.title }
+                            ) { languageManager.tr($0.titleKey) }
 
                             if !accountsStore.accounts.isEmpty {
                                 accountPicker(palette: palette)
                             }
 
                             GlassTextField(
-                                label: "Сума (USD)",
+                                label: languageManager.tr(.depositsFormAmount),
                                 placeholder: "0.00",
                                 systemImage: "dollarsign.circle",
                                 text: $amountText,
@@ -99,14 +100,14 @@ struct DepositsSheetView: View {
                             }
 
                             GlassDateField(
-                                label: "Дата операції",
+                                label: languageManager.tr(.depositsFormDate),
                                 systemImage: "calendar",
                                 date: $operationDate
                             )
 
                             GlassTextField(
-                                label: "Нотатка (необовʼязково)",
-                                placeholder: operationType == .deposit ? "Напр. Поповнення USDT" : "Напр. Виведення прибутку",
+                                label: languageManager.tr(.depositsFormNote),
+                                placeholder: languageManager.tr(operationType == .deposit ? .depositsFormNotePlaceholderDeposit : .depositsFormNotePlaceholderWithdraw),
                                 systemImage: "note.text",
                                 text: $note
                             )
@@ -120,7 +121,7 @@ struct DepositsSheetView: View {
                                             .tint(palette.accentText)
                                             .controlSize(.small)
                                     }
-                                    Text(operationType == .deposit ? "Додати поповнення" : "Оформити виведення")
+                                    Text(languageManager.tr(operationType == .deposit ? .depositsFormSubmitDeposit : .depositsFormSubmitWithdraw))
                                         .font(TradeTypography.bodyMedium.weight(.bold))
                                 }
                                 .foregroundStyle(palette.accentText)
@@ -140,14 +141,14 @@ struct DepositsSheetView: View {
                         // 3. Transaction History
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                sectionTitle("Історія операцій (\(items.count))", palette: palette)
+                                sectionTitle(languageManager.tr(.depositsHistorySection, items.count), palette: palette)
                                 Spacer()
                             }
 
                             GlassSegmentedPicker(
                                 options: DepositHistoryFilter.allCases,
                                 selection: $historyFilter
-                            ) { $0.title }
+                            ) { languageManager.tr($0.titleKey) }
 
                             if depositsStore.isLoading && depositsStore.deposits.isEmpty {
                                 ProgressView()
@@ -155,7 +156,7 @@ struct DepositsSheetView: View {
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 24)
                             } else if items.isEmpty {
-                                Text("Операцій поки немає")
+                                Text(languageManager.tr(.depositsHistoryEmpty))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.mutedText)
                                     .padding(.vertical, 12)
@@ -164,10 +165,24 @@ struct DepositsSheetView: View {
                                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                                         let account = item.accountId.flatMap { accountMap[$0] }
                                         historyRow(item, account: account, palette: palette)
+                                            .onAppear {
+                                                if item.id == items.last?.id, depositsStore.hasMore {
+                                                    Task {
+                                                        await depositsStore.loadMore(accountId: accountsStore.activeAccountId)
+                                                    }
+                                                }
+                                            }
 
                                         if index < items.count - 1 {
                                             Divider().overlay(palette.divider)
                                         }
+                                    }
+
+                                    if depositsStore.isLoadingMore {
+                                        ProgressView()
+                                            .tint(palette.accent)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 12)
                                     }
                                 }
                             }
@@ -178,11 +193,11 @@ struct DepositsSheetView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
-            .navigationTitle("Депозити та виведення")
+            .navigationTitle(languageManager.tr(.depositsTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") {
+                    Button(languageManager.tr(.commonDone)) {
                         dismiss()
                     }
                 }
@@ -196,7 +211,7 @@ struct DepositsSheetView: View {
     private func summaryStrip(palette: TradeBookTheme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Чисті депозити")
+                Text(languageManager.tr(.depositsSummaryNet))
                     .font(TradeTypography.label)
                     .foregroundStyle(palette.mutedText)
                 Text(TradeFormatters.currency(depositsStore.totalAmount))
@@ -206,7 +221,7 @@ struct DepositsSheetView: View {
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Поповнено")
+                    Text(languageManager.tr(.depositsSummaryDeposited))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text("+\(TradeFormatters.currency(depositsStore.totalDeposited))")
@@ -216,7 +231,7 @@ struct DepositsSheetView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Виведено")
+                    Text(languageManager.tr(.depositsSummaryWithdrawn))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text("-\(TradeFormatters.currency(depositsStore.totalWithdrawn))")
@@ -230,7 +245,7 @@ struct DepositsSheetView: View {
 
     private func accountPicker(palette: TradeBookTheme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Торговий рахунок")
+            Text(languageManager.tr(.depositsFormAccount))
                 .font(TradeTypography.label)
                 .foregroundStyle(palette.secondaryText)
 
@@ -256,7 +271,7 @@ struct DepositsSheetView: View {
                         .frame(width: 9, height: 9)
                         .frame(width: 16)
 
-                    Text(selectedAccount?.name ?? "Оберіть рахунок")
+                    Text(selectedAccount?.name ?? languageManager.tr(.depositsFormSelectAccount))
                         .font(TradeTypography.bodyMedium)
                         .foregroundStyle(palette.primaryText)
 
@@ -300,13 +315,13 @@ struct DepositsSheetView: View {
                 )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.note?.isEmpty == false ? item.note! : (isWithdraw ? "Виведення коштів" : "Поповнення рахунку"))
+                Text(item.note?.isEmpty == false ? item.note! : languageManager.tr(isWithdraw ? .depositsHistoryDefaultWithdraw : .depositsHistoryDefaultDeposit))
                     .font(TradeTypography.bodyMedium)
                     .foregroundStyle(palette.primaryText)
                     .lineLimit(1)
 
                 HStack(spacing: 5) {
-                    Text(TradeDateFormatter.display(item.depositDate))
+                    Text(TradeDateFormatter.display(item.depositDate, locale: languageManager.locale))
                     if let account {
                         Text("•")
                         Circle()
@@ -326,7 +341,7 @@ struct DepositsSheetView: View {
                 .font(TradeTypography.numericValue)
                 .foregroundStyle(color)
 
-            Button("Видалити операцію", systemImage: "trash") {
+            Button(languageManager.tr(.depositsHistoryDeleteA11y), systemImage: "trash") {
                 Task {
                     try? await depositsStore.deleteDeposit(id: item.id)
                     await depositsStore.loadDeposits(accountId: accountsStore.activeAccountId)
@@ -354,7 +369,7 @@ struct DepositsSheetView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
         guard let amount = Double(normalized), amount > 0 else {
-            errorMessage = "Вкажіть коректну суму (> 0)"
+            errorMessage = languageManager.tr(.depositsFormErrorInvalidAmount)
             return
         }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MonthPickerMenu: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     let analyticsStore: AnalyticsStore
     let accountId: Int?
 
@@ -16,7 +17,7 @@ struct MonthPickerMenu: View {
                 }
             } label: {
                 HStack {
-                    Text("Всі місяці")
+                    Text(languageManager.tr(.analyticsAllMonths))
                     if analyticsStore.selectedMonth == "" {
                         Image(systemName: "checkmark")
                     }
@@ -30,7 +31,8 @@ struct MonthPickerMenu: View {
                     }
                 } label: {
                     HStack {
-                        Text("\(item.label) (\(item.tradesCount))")
+                        let monthTitle = CalendarHelper.monthTitle(fromMonthKey: item.month, fallback: item.label, language: languageManager.language)
+                        Text("\(monthTitle) (\(item.tradesCount))")
                         if analyticsStore.selectedMonth == item.month {
                             Image(systemName: "checkmark")
                         }
@@ -43,7 +45,7 @@ struct MonthPickerMenu: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(palette.accent)
 
-                Text(analyticsStore.activeMonthLabel)
+                Text(analyticsStore.activeMonthLabel(language: languageManager.language))
                     .font(TradeTypography.label.weight(.semibold))
                     .foregroundStyle(palette.primaryText)
                     .lineLimit(1)

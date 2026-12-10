@@ -3,12 +3,24 @@ import Charts
 
 struct EquityChartView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     enum Mode: String, CaseIterable, Identifiable {
-        case equity = "Крива PnL"
-        case balance = "Баланс"
+        case equity
+        case balance
 
         var id: String { rawValue }
+
+        var titleKey: L10n.Key {
+            switch self {
+            case .equity: return .chartModeEquity
+            case .balance: return .chartModeBalance
+            }
+        }
+
+        var title: String {
+            L10n.tr(titleKey)
+        }
     }
 
     let equityCurve: [EquityPoint]
@@ -22,7 +34,7 @@ struct EquityChartView: View {
 
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Динаміка")
+                Text(languageManager.tr(.chartDynamics))
                     .font(TradeTypography.sectionHeader)
                     .textCase(.uppercase)
                     .tracking(0.6)
@@ -34,7 +46,7 @@ struct EquityChartView: View {
                     GlassSegmentedPicker(
                         options: Mode.allCases,
                         selection: $mode
-                    ) { $0.rawValue }
+                    ) { languageManager.tr($0.titleKey) }
                     .frame(width: 190)
                     .onChange(of: mode) { _, _ in
                         selectedIndex = nil
@@ -71,8 +83,8 @@ struct EquityChartView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(
                             isSelected
-                                ? "\(point.symbol) • \(TradeDateFormatter.display(point.date))"
-                                : "Поточний PnL • торкніться графіка"
+                                ? "\(point.symbol) • \(TradeDateFormatter.display(point.date, locale: languageManager.locale))"
+                                : languageManager.tr(.chartCurrentPnlHint)
                         )
                         .font(TradeTypography.caption)
                         .foregroundStyle(isSelected ? palette.secondaryText : palette.mutedText)
@@ -86,7 +98,7 @@ struct EquityChartView: View {
                     Spacer()
 
                     if isSelected {
-                        Text("Угода: \(TradeFormatters.signedCurrency(point.pnl))")
+                        Text(languageManager.tr(.chartTradePnl, TradeFormatters.signedCurrency(point.pnl)))
                             .font(TradeTypography.numericSmall)
                             .foregroundStyle(deltaColor)
                     }
@@ -116,8 +128,8 @@ struct EquityChartView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(
                             isSelected
-                                ? "\(point.label) • \(TradeDateFormatter.display(point.date))"
-                                : "Поточний баланс • торкніться графіка"
+                                ? "\(point.label) • \(TradeDateFormatter.display(point.date, locale: languageManager.locale))"
+                                : languageManager.tr(.chartCurrentBalanceHint)
                         )
                         .font(TradeTypography.caption)
                         .foregroundStyle(isSelected ? palette.secondaryText : palette.mutedText)
@@ -146,20 +158,20 @@ struct EquityChartView: View {
     @ViewBuilder
     private func equityChart(palette: TradeBookTheme.Palette) -> some View {
         if equityCurve.isEmpty {
-            emptyChartState("Недостатньо закритих угод для побудови кривої PnL", palette: palette)
+            emptyChartState(languageManager.tr(.chartEmptyEquity), palette: palette)
         } else {
             let lastPnl = equityCurve.last?.cumulativePnl ?? 0
             let lineColor = lastPnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
 
             Chart {
-                RuleMark(y: .value("Zero", 0))
+                RuleMark(y: .value(languageManager.tr(.chartAxisZero), 0))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .foregroundStyle(palette.divider)
 
                 ForEach(Array(equityCurve.enumerated()), id: \.element.id) { index, point in
                     AreaMark(
-                        x: .value("Trade", index),
-                        y: .value("PnL", point.cumulativePnl)
+                        x: .value(languageManager.tr(.chartAxisTrade), index),
+                        y: .value(languageManager.tr(.chartAxisPnl), point.cumulativePnl)
                     )
                     .foregroundStyle(
                         LinearGradient(
@@ -171,8 +183,8 @@ struct EquityChartView: View {
                     .interpolationMethod(.catmullRom)
 
                     LineMark(
-                        x: .value("Trade", index),
-                        y: .value("PnL", point.cumulativePnl)
+                        x: .value(languageManager.tr(.chartAxisTrade), index),
+                        y: .value(languageManager.tr(.chartAxisPnl), point.cumulativePnl)
                     )
                     .foregroundStyle(lineColor)
                     .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
@@ -181,13 +193,13 @@ struct EquityChartView: View {
 
                 if let idx = selectedIndex, equityCurve.indices.contains(idx) {
                     let point = equityCurve[idx]
-                    RuleMark(x: .value("Selected", idx))
+                    RuleMark(x: .value(languageManager.tr(.chartAxisSelected), idx))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         .foregroundStyle(palette.mutedText)
 
                     PointMark(
-                        x: .value("Selected", idx),
-                        y: .value("PnL", point.cumulativePnl)
+                        x: .value(languageManager.tr(.chartAxisSelected), idx),
+                        y: .value(languageManager.tr(.chartAxisPnl), point.cumulativePnl)
                     )
                     .symbolSize(64)
                     .foregroundStyle(lineColor)
@@ -215,15 +227,15 @@ struct EquityChartView: View {
     @ViewBuilder
     private func balanceChart(palette: TradeBookTheme.Palette) -> some View {
         if balanceCurve.isEmpty {
-            emptyChartState("Немає даних балансу за цей період", palette: palette)
+            emptyChartState(languageManager.tr(.chartEmptyBalance), palette: palette)
         } else {
             let lineColor = palette.accent
 
             Chart {
                 ForEach(Array(balanceCurve.enumerated()), id: \.element.id) { index, point in
                     AreaMark(
-                        x: .value("Step", index),
-                        y: .value("Balance", point.balance)
+                        x: .value(languageManager.tr(.chartAxisStep), index),
+                        y: .value(languageManager.tr(.chartAxisBalance), point.balance)
                     )
                     .foregroundStyle(
                         LinearGradient(
@@ -235,8 +247,8 @@ struct EquityChartView: View {
                     .interpolationMethod(.catmullRom)
 
                     LineMark(
-                        x: .value("Step", index),
-                        y: .value("Balance", point.balance)
+                        x: .value(languageManager.tr(.chartAxisStep), index),
+                        y: .value(languageManager.tr(.chartAxisBalance), point.balance)
                     )
                     .foregroundStyle(lineColor)
                     .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
@@ -245,13 +257,13 @@ struct EquityChartView: View {
 
                 if let idx = selectedIndex, balanceCurve.indices.contains(idx) {
                     let point = balanceCurve[idx]
-                    RuleMark(x: .value("Selected", idx))
+                    RuleMark(x: .value(languageManager.tr(.chartAxisSelected), idx))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         .foregroundStyle(palette.mutedText)
 
                     PointMark(
-                        x: .value("Selected", idx),
-                        y: .value("Balance", point.balance)
+                        x: .value(languageManager.tr(.chartAxisSelected), idx),
+                        y: .value(languageManager.tr(.chartAxisBalance), point.balance)
                     )
                     .symbolSize(64)
                     .foregroundStyle(lineColor)

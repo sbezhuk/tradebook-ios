@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AccountSwitcherPill: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
     let accountsStore: AccountsStore
     let onTap: () -> Void
 
@@ -16,7 +17,7 @@ struct AccountSwitcherPill: View {
                     .fill(dotColor)
                     .frame(width: 8, height: 8)
 
-                Text(active?.name ?? "Всі рахунки")
+                Text(active?.name ?? languageManager.tr(.accountsAll))
                     .font(TradeTypography.label.weight(.semibold))
                     .foregroundStyle(palette.primaryText)
                     .lineLimit(1)
@@ -28,6 +29,6 @@ struct AccountSwitcherPill: View {
             }
             .padding(.horizontal, 4)
         }
-        .accessibilityLabel("Обраний рахунок: \(active?.name ?? "Всі рахунки")")
+        .accessibilityLabel(languageManager.tr(.accountsSelectedA11y, active?.name ?? languageManager.tr(.accountsAll)))
     }
 }

@@ -117,7 +117,7 @@ actor APIClient {
         do {
             (data, response) = try await session.data(for: urlRequest)
         } catch {
-            throw APIError.networkError("Помилка з'єднання з сервером. Перевірте мережу або адресу API.")
+            throw APIError.networkError(L10n.tr(.errorNetwork))
         }
 
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -131,14 +131,14 @@ actor APIClient {
                 await MainActor.run {
                     NotificationCenter.default.post(name: .tradeBookUnauthorized, object: nil)
                 }
-                throw APIError.unauthorized(serverDetail ?? "Сесія завершилась. Будь ласка, увійдіть знову.")
+                throw APIError.unauthorized(serverDetail ?? L10n.tr(.errorSessionExpired))
             } else {
-                throw APIError.unauthorized(serverDetail ?? "Невірний логін або пароль")
+                throw APIError.unauthorized(serverDetail ?? L10n.tr(.errorInvalidCredentials))
             }
         }
 
         guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = parseErrorMessage(from: data) ?? "Сталася помилка при запиті (\(httpResponse.statusCode))"
+            let message = parseErrorMessage(from: data) ?? L10n.tr(.errorRequestStatus, httpResponse.statusCode)
             throw APIError.serverError(statusCode: httpResponse.statusCode, message: message)
         }
 

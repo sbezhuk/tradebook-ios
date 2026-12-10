@@ -3,6 +3,7 @@ import SwiftUI
 struct TradeDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let trade: Trade
     let account: TradingAccount?
@@ -71,7 +72,7 @@ struct TradeDetailView: View {
                                 }
 
                                 HStack(spacing: 6) {
-                                    Text("\(trade.direction.uppercased()) позиція")
+                                    Text(languageManager.tr(.tradeDetailPositionDirection, trade.direction.uppercased()))
                                     Text("•")
                                     Text(durationText)
                                     if let account {
@@ -95,11 +96,11 @@ struct TradeDetailView: View {
                         // 2. Net PnL Result
                         VStack(alignment: .leading, spacing: 14) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Результат угоди (Net PnL)")
+                                Text(languageManager.tr(.tradeDetailNetPnlResult))
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.mutedText)
 
-                                Text(trade.isOpen ? "Позиція відкрита" : TradeFormatters.signedCurrency(trade.pnl))
+                                Text(trade.isOpen ? languageManager.tr(.tradeDetailPositionOpen) : TradeFormatters.signedCurrency(trade.pnl))
                                     .font(TradeTypography.heroNumber)
                                     .foregroundStyle(pnlColor)
                             }
@@ -107,7 +108,7 @@ struct TradeDetailView: View {
                             if !trade.isOpen {
                                 HStack(spacing: 16) {
                                     resultMetric(
-                                        title: "ROI %",
+                                        title: languageManager.tr(.tradeDetailRoi),
                                         value: String(format: "%+.2f%%", trade.pnlPercentage),
                                         color: pnlColor,
                                         palette: palette
@@ -115,7 +116,7 @@ struct TradeDetailView: View {
 
                                     if let r = trade.rMultiple {
                                         resultMetric(
-                                            title: "R:R Multiple",
+                                            title: languageManager.tr(.tradeDetailRrMultiple),
                                             value: String(format: "%+.2fR", r),
                                             color: r >= 0 ? palette.accent : Color(hex: 0xFB7185),
                                             palette: palette
@@ -123,7 +124,7 @@ struct TradeDetailView: View {
                                     }
 
                                     resultMetric(
-                                        title: "Комісія",
+                                        title: languageManager.tr(.tradeDetailCommission),
                                         value: TradeFormatters.currency(trade.fees),
                                         color: palette.primaryText,
                                         palette: palette
@@ -131,7 +132,7 @@ struct TradeDetailView: View {
 
                                     if let funding = trade.funding, abs(funding) > 0.0001 {
                                         resultMetric(
-                                            title: "Фандінг",
+                                            title: languageManager.tr(.tradeDetailFunding),
                                             value: TradeFormatters.signedCurrency(funding),
                                             color: funding >= 0 ? Color(hex: 0x34D399) : Color(hex: 0xFB7185),
                                             palette: palette
@@ -146,23 +147,23 @@ struct TradeDetailView: View {
                         // 3. 2x2 Execution Grid
                         LazyVGrid(columns: gridColumns, spacing: 16) {
                             executionCell(
-                                title: "Ціна входу",
+                                title: languageManager.tr(.tradeDetailEntryPrice),
                                 value: TradeFormatters.price(trade.entryPrice),
                                 palette: palette
                             )
                             executionCell(
-                                title: "Ціна виходу",
+                                title: languageManager.tr(.tradeDetailExitPrice),
                                 value: trade.exitPrice.map(TradeFormatters.price) ?? "—",
                                 palette: palette
                             )
                             executionCell(
-                                title: "Обʼєм позиції",
+                                title: languageManager.tr(.tradeDetailPositionSize),
                                 value: TradeFormatters.quantity(trade.quantity),
                                 palette: palette
                             )
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("SL / TP")
+                                Text(languageManager.tr(.tradeDetailSlTp))
                                     .font(.caption)
                                     .foregroundStyle(palette.mutedText)
                                 HStack(spacing: 4) {
@@ -185,22 +186,22 @@ struct TradeDetailView: View {
                         // 4. Timestamps
                         VStack(spacing: 12) {
                             HStack {
-                                Label("Відкрито", systemImage: "calendar")
+                                Label(languageManager.tr(.tradeDetailOpened), systemImage: "calendar")
                                     .font(.caption)
                                     .foregroundStyle(palette.secondaryText)
                                 Spacer()
-                                Text(TradeDateFormatter.display(trade.entryDate))
+                                Text(TradeDateFormatter.display(trade.entryDate, locale: languageManager.locale))
                                     .font(.caption.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(palette.primaryText)
                             }
 
                             if let exitDate = trade.exitDate {
                                 HStack {
-                                    Label("Закрито", systemImage: "clock")
+                                    Label(languageManager.tr(.tradeDetailClosed), systemImage: "clock")
                                         .font(.caption)
                                         .foregroundStyle(palette.secondaryText)
                                     Spacer()
-                                    Text(TradeDateFormatter.display(exitDate))
+                                    Text(TradeDateFormatter.display(exitDate, locale: languageManager.locale))
                                         .font(.caption.weight(.semibold).monospacedDigit())
                                         .foregroundStyle(palette.primaryText)
                                 }
@@ -212,7 +213,7 @@ struct TradeDetailView: View {
                         // 5. Psychology, Tags & Notes
                         VStack(alignment: .leading, spacing: 14) {
                             HStack {
-                                Label("Дисципліна", systemImage: trade.followedRules ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
+                                Label(languageManager.tr(.tradeDetailDiscipline), systemImage: trade.followedRules ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(trade.followedRules ? palette.accent : Color(hex: 0xFB7185))
 
@@ -243,16 +244,16 @@ struct TradeDetailView: View {
                             }
 
                             if let setup = trade.setupNotes, !setup.isEmpty {
-                                noteSection(title: "Нотатки сетапу", text: setup, palette: palette)
+                                noteSection(title: languageManager.tr(.tradeDetailSetupNotes), text: setup, palette: palette)
                             }
 
                             if let post = trade.postTradeNotes, !post.isEmpty {
-                                noteSection(title: "Аналіз після угоди", text: post, palette: palette)
+                                noteSection(title: languageManager.tr(.tradeDetailPostTradeAnalysis), text: post, palette: palette)
                             }
 
                             if let urlStr = trade.chartUrl, let url = URL(string: urlStr), !urlStr.isEmpty {
                                 Link(destination: url) {
-                                    Label("Відкрити графік", systemImage: "arrow.up.right.square")
+                                    Label(languageManager.tr(.tradeDetailOpenChart), systemImage: "arrow.up.right.square")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(palette.accent)
                                 }
@@ -264,7 +265,7 @@ struct TradeDetailView: View {
                                 dismiss()
                                 onCloseTrade()
                             } label: {
-                                Label("Закрити угоду", systemImage: "checkmark.circle.fill")
+                                Label(languageManager.tr(.tradeDetailCloseTrade), systemImage: "checkmark.circle.fill")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(palette.accentText)
                                     .frame(maxWidth: .infinity)
@@ -279,22 +280,22 @@ struct TradeDetailView: View {
                     .padding(.vertical, 20)
                 }
             }
-            .navigationTitle("Деталі угоди")
+            .navigationTitle(languageManager.tr(.tradeDetailTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Закрити") {
+                    Button(languageManager.tr(.commonClose)) {
                         dismiss()
                     }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Редагувати", systemImage: "pencil") {
+                    Button(languageManager.tr(.commonEdit), systemImage: "pencil") {
                         dismiss()
                         onEdit()
                     }
                     .tint(palette.accent)
 
-                    Button("Видалити", systemImage: "trash", role: .destructive) {
+                    Button(languageManager.tr(.commonDelete), systemImage: "trash", role: .destructive) {
                         isConfirmingDelete = true
                     }
                     .tint(palette.errorText)
@@ -302,11 +303,11 @@ struct TradeDetailView: View {
                 }
             }
             .confirmationDialog(
-                "Видалити угоду?",
+                languageManager.tr(.tradeDetailDeleteDialogTitle),
                 isPresented: $isConfirmingDelete,
                 titleVisibility: .visible
             ) {
-                Button("Видалити \(trade.symbol)", role: .destructive) {
+                Button(languageManager.tr(.tradeDetailDeleteDialogConfirm, trade.symbol), role: .destructive) {
                     isDeleting = true
                     Task {
                         await onDelete()
@@ -314,7 +315,7 @@ struct TradeDetailView: View {
                         dismiss()
                     }
                 }
-                Button("Скасувати", role: .cancel) {}
+                Button(languageManager.tr(.commonCancel), role: .cancel) {}
             }
         }
     }
@@ -322,17 +323,17 @@ struct TradeDetailView: View {
     private var durationText: String {
         guard let start = TradeDateFormatter.parse(trade.entryDate),
               let end = TradeDateFormatter.parse(trade.exitDate) else {
-            return "В процесі"
+            return languageManager.tr(.tradeDetailDurationInProgress)
         }
         let seconds = Int(end.timeIntervalSince(start))
-        if seconds <= 0 { return "0 хв" }
+        if seconds <= 0 { return languageManager.tr(.tradeDetailDurationZero) }
         let hours = seconds / 3600
         let mins = (seconds % 3600) / 60
         if hours >= 24 {
             let days = hours / 24
-            return "\(days) дн. \(hours % 24) год."
+            return languageManager.tr(.tradeDetailDurationDaysHours, days, hours % 24)
         }
-        return "\(hours) год. \(mins) хв."
+        return languageManager.tr(.tradeDetailDurationHoursMinutes, hours, mins)
     }
 
     private func resultMetric(

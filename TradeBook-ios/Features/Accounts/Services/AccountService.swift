@@ -1,7 +1,7 @@
 import Foundation
 
 protocol AccountServiceProtocol: Sendable {
-    func getAccounts() async throws -> AccountListResponse
+    func getAccounts(skip: Int, limit: Int) async throws -> AccountListResponse
     func createAccount(_ request: AccountCreateRequest) async throws -> TradingAccount
     func updateAccount(id: Int, request: AccountUpdateRequest) async throws -> TradingAccount
     func deleteAccount(id: Int, deleteData: Bool) async throws
@@ -15,8 +15,14 @@ final class AccountService: AccountServiceProtocol {
         self.apiClient = apiClient
     }
 
-    func getAccounts() async throws -> AccountListResponse {
-        try await apiClient.get("/accounts", as: AccountListResponse.self)
+    func getAccounts(skip: Int = 0, limit: Int = 30) async throws -> AccountListResponse {
+        var components = URLComponents()
+        components.queryItems = [
+            URLQueryItem(name: "skip", value: String(skip)),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ]
+        let query = components.percentEncodedQuery.map { "?\($0)" } ?? ""
+        return try await apiClient.get("/accounts\(query)", as: AccountListResponse.self)
     }
 
     func createAccount(_ request: AccountCreateRequest) async throws -> TradingAccount {

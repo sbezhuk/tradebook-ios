@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PsychologyView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(LanguageManager.self) private var languageManager
 
     let accountsStore: AccountsStore
     @Bindable var analyticsStore: AnalyticsStore
@@ -34,7 +35,7 @@ struct PsychologyView: View {
                     // 2. Retrospective Feed
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text("Висновки та нотатки (\(notedTrades.count))")
+                            Text(languageManager.tr(.psychologyNotesHeader, notedTrades.count))
                                 .font(TradeTypography.sectionHeader)
                                 .textCase(.uppercase)
                                 .tracking(0.6)
@@ -45,7 +46,7 @@ struct PsychologyView: View {
                         GlassSegmentedPicker(
                             options: PsychologyFilter.allCases,
                             selection: $filter
-                        ) { $0.rawValue }
+                        ) { languageManager.tr($0.titleKey) }
 
                         if notedTrades.isEmpty {
                             emptyNotesState(palette: palette)
@@ -74,7 +75,7 @@ struct PsychologyView: View {
                 await reloadData()
             }
         }
-        .navigationTitle("Психологія")
+        .navigationTitle(languageManager.tr(.psychologyTitle))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: accountsStore.activeAccountId) {
             if tradesStore.trades.isEmpty {
@@ -127,7 +128,7 @@ struct PsychologyView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Дотримання правил")
+                    Text(languageManager.tr(.psychologyRuleAdherence))
                         .font(TradeTypography.label)
                         .foregroundStyle(palette.mutedText)
 
@@ -139,7 +140,7 @@ struct PsychologyView: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text("Самооцінка")
+                    Text(languageManager.tr(.psychologySelfRating))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     HStack(spacing: 4) {
@@ -167,7 +168,7 @@ struct PsychologyView: View {
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("За системою")
+                    Text(languageManager.tr(.psychologyFollowedPnl))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text(TradeFormatters.signedCurrency(summary.followedPnl))
@@ -177,7 +178,7 @@ struct PsychologyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ціна порушень")
+                    Text(languageManager.tr(.psychologyBrokenPnl))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text(TradeFormatters.signedCurrency(summary.brokenPnl))
@@ -187,7 +188,7 @@ struct PsychologyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Порушень")
+                    Text(languageManager.tr(.psychologyViolationsCount))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                     Text("\(summary.brokenTradesCount)")
@@ -228,7 +229,7 @@ struct PsychologyView: View {
                             .font(TradeTypography.symbol)
                             .foregroundStyle(palette.primaryText)
 
-                        Text(trade.followedRules ? "За планом" : "Порушення")
+                        Text(languageManager.tr(trade.followedRules ? .psychologyFilterFollowed : .psychologyFilterBroken))
                             .font(TradeTypography.badge)
                             .foregroundStyle(trade.followedRules ? palette.accent : Color(hex: 0xFB7185))
                             .padding(.horizontal, 7)
@@ -239,7 +240,7 @@ struct PsychologyView: View {
                             )
                     }
 
-                    Text(TradeDateFormatter.display(trade.entryDate))
+                    Text(TradeDateFormatter.display(trade.entryDate, locale: languageManager.locale))
                         .font(TradeTypography.caption)
                         .foregroundStyle(palette.mutedText)
                 }
@@ -247,7 +248,7 @@ struct PsychologyView: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(trade.isOpen ? "Відкрита" : TradeFormatters.signedCurrency(trade.pnl))
+                    Text(trade.isOpen ? languageManager.tr(.tradeStatusOpen) : TradeFormatters.signedCurrency(trade.pnl))
                         .font(TradeTypography.numericSmall.weight(.bold))
                         .foregroundStyle(pnlColor)
 
@@ -263,7 +264,7 @@ struct PsychologyView: View {
 
             if let setup, !setup.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("СЕТАП")
+                    Text(languageManager.tr(.psychologySetupLabel))
                         .font(TradeTypography.badge)
                         .tracking(0.5)
                         .foregroundStyle(palette.mutedText)
@@ -277,7 +278,7 @@ struct PsychologyView: View {
 
             if let post, !post.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("ВИСНОВОК")
+                    Text(languageManager.tr(.psychologyConclusionLabel))
                         .font(TradeTypography.badge)
                         .tracking(0.5)
                         .foregroundStyle(palette.accent)
@@ -298,10 +299,10 @@ struct PsychologyView: View {
             Image(systemName: "brain.head.profile")
                 .font(.title2)
                 .foregroundStyle(palette.accent)
-            Text("Немає нотаток за обраним фільтром")
+            Text(languageManager.tr(.psychologyEmptyTitle))
                 .font(TradeTypography.bodyMedium)
                 .foregroundStyle(palette.primaryText)
-            Text("Додавайте нотатки сетапу та аналіз після угоди, щоб відстежувати свої патерни мислення.")
+            Text(languageManager.tr(.psychologyEmptySubtitle))
                 .font(TradeTypography.caption)
                 .foregroundStyle(palette.mutedText)
                 .multilineTextAlignment(.center)
