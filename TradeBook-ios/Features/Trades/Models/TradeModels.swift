@@ -155,6 +155,8 @@ struct TradeFilters: Equatable, Sendable {
     var direction: DirectionType? = nil
     var status: TradeStatus? = nil
     var sortBy: TradeSortOption = .dateDesc
+    var month: String? = nil
+    var date: String? = nil
 
     var isEmpty: Bool {
         symbol.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -162,6 +164,8 @@ struct TradeFilters: Equatable, Sendable {
             && direction == nil
             && status == nil
             && sortBy == .dateDesc
+            && month == nil
+            && date == nil
     }
 }
 

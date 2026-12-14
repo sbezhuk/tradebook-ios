@@ -92,7 +92,9 @@ final class AccountsStore {
                 activeAccountId = nil
             }
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -108,7 +110,9 @@ final class AccountsStore {
             accounts.append(contentsOf: newItems)
             total = response.total
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 

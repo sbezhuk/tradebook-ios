@@ -72,7 +72,9 @@ struct PsychologyView: View {
                 .padding(.vertical, 16)
             }
             .refreshable {
-                await reloadData()
+                await Task {
+                    await reloadData()
+                }.value
             }
         }
         .navigationTitle(languageManager.tr(.psychologyTitle))

@@ -49,6 +49,12 @@ final class TradeService: TradeServiceProtocol {
         if let status = filters.status {
             items.append(URLQueryItem(name: "status", value: status.rawValue))
         }
+        if let month = filters.month, !month.isEmpty {
+            items.append(URLQueryItem(name: "month", value: month))
+        }
+        if let date = filters.date, !date.isEmpty {
+            items.append(URLQueryItem(name: "date", value: date))
+        }
 
         components.queryItems = items
         let query = components.percentEncodedQuery.map { "?\($0)" } ?? ""

@@ -117,6 +117,9 @@ actor APIClient {
         do {
             (data, response) = try await session.data(for: urlRequest)
         } catch {
+            if error.isCancellationError || Task.isCancelled {
+                throw CancellationError()
+            }
             throw APIError.networkError(L10n.tr(.errorNetwork))
         }
 

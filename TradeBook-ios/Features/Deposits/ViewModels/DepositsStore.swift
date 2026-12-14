@@ -48,7 +48,9 @@ final class DepositsStore {
             totalDeposited = response.totalDeposited ?? deposits.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
             totalWithdrawn = response.totalWithdrawn ?? abs(deposits.filter { $0.amount < 0 }.reduce(0) { $0 + $1.amount })
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -71,7 +73,9 @@ final class DepositsStore {
             totalDeposited = response.totalDeposited ?? deposits.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
             totalWithdrawn = response.totalWithdrawn ?? abs(deposits.filter { $0.amount < 0 }.reduce(0) { $0 + $1.amount })
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 

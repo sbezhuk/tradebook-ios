@@ -195,7 +195,9 @@ struct TradesJournalView: View {
                 .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .refreshable {
-                    await reload()
+                    await Task {
+                        await reload()
+                    }.value
                 }
             }
             .navigationTitle(languageManager.tr(.tradesJournalTitle))

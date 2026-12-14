@@ -93,7 +93,9 @@ struct InsightsView: View {
                     .padding(.vertical, 16)
                 }
                 .refreshable {
-                    await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
+                    await Task {
+                        await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
+                    }.value
                 }
             }
             .navigationTitle(languageManager.tr(.insightsTitle))

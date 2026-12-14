@@ -332,6 +332,78 @@ struct TradeBook_iosTests {
         #expect(CalendarHelper.localizedWeekdayName("Wednesday", language: .uk) == "Середа")
     }
 
+    @Test func calendarDailyStatsUsesLoadedMonthTradesWhenReadyAndDailyActivityWhileLoading() {
+        let activity = [
+            DailyActivityItem(
+                date: "2026-12-06",
+                tradesCount: 3,
+                totalPnl: 24.18,
+                winningTrades: 3,
+                losingTrades: 0,
+                breakevenTrades: 0,
+                winRate: 100.0,
+                profitFactor: 0,
+                grossProfit: 24.18,
+                grossLoss: 0,
+                bestTrade: 15.0,
+                worstTrade: 1.24,
+                totalFees: 0,
+                volume: 1000.0
+            )
+        ]
+        let dec6Trade1 = Trade(
+            id: 201, userId: 1, accountId: 10, symbol: "BTC/USDT",
+            market: "CRYPTO", direction: "LONG", status: "CLOSED",
+            entryDate: "2026-12-06T10:00:00Z", exitDate: "2026-12-06T12:00:00Z",
+            entryPrice: 95000, exitPrice: 95500, quantity: 0.1,
+            stopLoss: nil, takeProfit: nil, fees: 0, funding: 0,
+            pnl: 12.94, pnlPercentage: 0.5, rMultiple: 1.0,
+            tags: nil, setupNotes: nil, postTradeNotes: nil,
+            disciplineRating: 5, followedRules: true, chartUrl: nil,
+            createdAt: "2026-12-06T10:00:00Z", updatedAt: "2026-12-06T12:00:00Z"
+        )
+        let dec6Trade2 = Trade(
+            id: 202, userId: 1, accountId: 10, symbol: "ETH/USDT",
+            market: "CRYPTO", direction: "SHORT", status: "CLOSED",
+            entryDate: "2026-12-06T13:00:00Z", exitDate: "2026-12-06T14:00:00Z",
+            entryPrice: 3500, exitPrice: 3400, quantity: 1.0,
+            stopLoss: nil, takeProfit: nil, fees: 0, funding: 0,
+            pnl: 10.00, pnlPercentage: 2.8, rMultiple: 1.0,
+            tags: nil, setupNotes: nil, postTradeNotes: nil,
+            disciplineRating: 5, followedRules: true, chartUrl: nil,
+            createdAt: "2026-12-06T13:00:00Z", updatedAt: "2026-12-06T14:00:00Z"
+        )
+
+        let loadingStats = CalendarHelper.buildDailyStatsMap(
+            dailyActivity: activity,
+            closedTradesForMonth: [],
+            useTradesAsPrimary: false
+        )
+        #expect(loadingStats["2026-12-06"]?.pnl == 24.18)
+        #expect(loadingStats["2026-12-06"]?.tradesCount == 3)
+
+        let loadedStats = CalendarHelper.buildDailyStatsMap(
+            dailyActivity: activity,
+            closedTradesForMonth: [dec6Trade1, dec6Trade2],
+            useTradesAsPrimary: true
+        )
+        #expect(abs((loadedStats["2026-12-06"]?.pnl ?? 0) - 22.94) < 0.0001)
+        #expect(loadedStats["2026-12-06"]?.tradesCount == 2)
+    }
+
+    @MainActor
+    @Test func tradesStoreFetchAllTradesPaginatesAndFiltersByMonth() async throws {
+        let mock = PaginatedMockTradeService(totalTrades: 520)
+        let store = TradesStore(tradeService: mock)
+
+        let all = try await store.fetchAllTrades(accountId: 10, month: "2026-12")
+
+        #expect(all.count == 520)
+        #expect(mock.requestedMonths == ["2026-12", "2026-12"])
+        #expect(mock.requestedSkips == [0, 500])
+        #expect(store.trades.isEmpty)
+    }
+
     @Test func allLocalizationKeysResolveInEnglishAndUkrainian() {
         for key in L10n.Key.allCases {
             let enValue = L10n.tr(key, language: .en)
@@ -456,6 +528,35 @@ struct TradeBook_iosTests {
         #expect(PsychologySummary.tradesWithNotes(from: trades, filter: .followed).count == 1)
         #expect(PsychologySummary.tradesWithNotes(from: trades, filter: .broken).count == 1)
     }
+
+    @Test func errorIsCancellationDetectsCancellationErrors() {
+        #expect(CancellationError().isCancellationError == true)
+        #expect(URLError(.cancelled).isCancellationError == true)
+        #expect(NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled).isCancellationError == true)
+        #expect(APIError.networkError(L10n.tr(.errorNetwork)).isCancellationError == false)
+        #expect(URLError(.notConnectedToInternet).isCancellationError == false)
+    }
+
+    @MainActor
+    @Test func analyticsStoreIgnoresCancellationErrorsAndSurfacesNetworkErrors() async {
+        let mock = FailingAnalyticsService()
+        let store = AnalyticsStore(analyticsService: mock)
+
+        mock.errorToThrow = CancellationError()
+        await store.loadAnalytics(accountId: nil)
+        #expect(store.errorMessage == nil)
+        #expect(store.isLoading == false)
+
+        mock.errorToThrow = URLError(.cancelled)
+        await store.loadAnalytics(accountId: nil)
+        #expect(store.errorMessage == nil)
+        #expect(store.isLoading == false)
+
+        mock.errorToThrow = APIError.networkError(L10n.tr(.errorNetwork))
+        await store.loadAnalytics(accountId: nil)
+        #expect(store.errorMessage == L10n.tr(.errorNetwork))
+        #expect(store.isLoading == false)
+    }
 }
 
 @MainActor
@@ -571,6 +672,48 @@ private final class MockTradeService: TradeServiceProtocol {
 }
 
 @MainActor
+private final class PaginatedMockTradeService: TradeServiceProtocol {
+    let totalTrades: Int
+    private(set) var requestedMonths: [String?] = []
+    private(set) var requestedSkips: [Int] = []
+
+    init(totalTrades: Int) {
+        self.totalTrades = totalTrades
+    }
+
+    func getTrades(
+        accountId: Int?,
+        filters: TradeFilters,
+        skip: Int,
+        limit: Int
+    ) async throws -> TradeListResponse {
+        requestedMonths.append(filters.month)
+        requestedSkips.append(skip)
+
+        let end = min(skip + limit, totalTrades)
+        let items: [Trade] = (skip..<end).map { idx in
+            Trade(
+                id: idx + 1, userId: 1, accountId: accountId, symbol: "BTC/USDT",
+                market: "CRYPTO", direction: "LONG", status: "CLOSED",
+                entryDate: "2026-12-03T10:00:00Z", exitDate: "2026-12-03T11:00:00Z",
+                entryPrice: 95000, exitPrice: 95100, quantity: 0.1,
+                stopLoss: nil, takeProfit: nil, fees: 0, funding: 0,
+                pnl: 10, pnlPercentage: 0.1, rMultiple: 1.0,
+                tags: nil, setupNotes: nil, postTradeNotes: nil,
+                disciplineRating: 5, followedRules: true, chartUrl: nil,
+                createdAt: "2026-12-03T10:00:00Z", updatedAt: "2026-12-03T11:00:00Z"
+            )
+        }
+        return TradeListResponse(items: items, total: totalTrades)
+    }
+
+    func getTrade(id: Int) async throws -> Trade { fatalError("Unused") }
+    func createTrade(_ request: TradeCreateRequest) async throws -> Trade { fatalError("Unused") }
+    func updateTrade(id: Int, request: TradeUpdateRequest) async throws -> Trade { fatalError("Unused") }
+    func deleteTrade(id: Int) async throws {}
+}
+
+@MainActor
 private final class MockAccountService: AccountServiceProtocol {
     func getAccounts(skip: Int, limit: Int) async throws -> AccountListResponse {
         AccountListResponse(
@@ -668,5 +811,13 @@ private final class MockAuthService: AuthServiceProtocol {
 
     func resendOtp(email: String?, tempToken: String?, purpose: OtpPurpose) async throws -> OtpSendResponse {
         OtpSendResponse(message: "Resent", email: email ?? "a***@gmail.com", expiresInSeconds: 600, cooldownSeconds: 60)
+    }
+}
+
+private final class FailingAnalyticsService: AnalyticsServiceProtocol, @unchecked Sendable {
+    var errorToThrow: Error = CancellationError()
+
+    func getAnalytics(month: String?, accountId: Int?) async throws -> AnalyticsResponse {
+        throw errorToThrow
     }
 }

@@ -38,7 +38,9 @@ final class TradesStore {
             trades = response.items
             total = response.total
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -59,8 +61,37 @@ final class TradesStore {
             trades.append(contentsOf: newItems)
             total = response.total
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
+    }
+
+    func fetchAllTrades(accountId: Int?, month: String? = nil) async throws -> [Trade] {
+        let pageLimit = 500
+        var skip = 0
+        var allTrades: [Trade] = []
+        var seenIds = Set<Int>()
+        var monthFilters = TradeFilters()
+        monthFilters.month = month
+
+        while true {
+            let response = try await tradeService.getTrades(
+                accountId: accountId,
+                filters: monthFilters,
+                skip: skip,
+                limit: pageLimit
+            )
+            let newItems = response.items.filter { seenIds.insert($0.id).inserted }
+            allTrades.append(contentsOf: newItems)
+
+            if response.items.isEmpty || allTrades.count >= response.total || response.items.count < pageLimit {
+                break
+            }
+            skip += response.items.count
+        }
+
+        return allTrades
     }
 
     func createTrade(_ request: TradeCreateRequest) async throws -> Trade {

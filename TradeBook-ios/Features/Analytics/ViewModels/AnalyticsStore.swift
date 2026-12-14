@@ -56,7 +56,9 @@ final class AnalyticsStore {
                 selectedMonth = serverMonth
             }
         } catch {
-            errorMessage = error.localizedDescription
+            if !error.isCancellationError {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 

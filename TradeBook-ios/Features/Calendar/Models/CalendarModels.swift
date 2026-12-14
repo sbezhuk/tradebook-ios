@@ -178,4 +178,53 @@ enum CalendarHelper {
 
         return slots
     }
+
+    static func buildDailyStatsMap(
+        dailyActivity: [DailyActivityItem]?,
+        closedTradesForMonth: [Trade] = [],
+        useTradesAsPrimary: Bool = false
+    ) -> [String: CalendarDayStats] {
+        var map: [String: CalendarDayStats] = [:]
+
+        if !useTradesAsPrimary, let dailyActivity {
+            for item in dailyActivity {
+                map[item.date] = CalendarDayStats(
+                    dateKey: item.date,
+                    pnl: item.totalPnl,
+                    tradesCount: item.tradesCount,
+                    winningTrades: item.winningTrades ?? 0,
+                    losingTrades: item.losingTrades ?? 0,
+                    winRate: item.winRate ?? 0,
+                    grossProfit: item.grossProfit ?? 0,
+                    grossLoss: item.grossLoss ?? 0
+                )
+            }
+            return map
+        }
+
+        let grouped = Dictionary(grouping: closedTradesForMonth.filter(\.isClosed)) { trade in
+            dateKey(fromTrade: trade) ?? ""
+        }
+        for (dateKey, dayTrades) in grouped where !dateKey.isEmpty {
+            let pnlSum = dayTrades.reduce(0) { $0 + $1.pnl }
+            let wins = dayTrades.filter { $0.pnl > 0 }
+            let losses = dayTrades.filter { $0.pnl < 0 }
+            let gp = wins.reduce(0) { $0 + $1.pnl }
+            let gl = abs(losses.reduce(0) { $0 + $1.pnl })
+            let wr = dayTrades.isEmpty ? 0 : (Double(wins.count) / Double(dayTrades.count)) * 100.0
+
+            map[dateKey] = CalendarDayStats(
+                dateKey: dateKey,
+                pnl: pnlSum,
+                tradesCount: dayTrades.count,
+                winningTrades: wins.count,
+                losingTrades: losses.count,
+                winRate: wr,
+                grossProfit: gp,
+                grossLoss: gl
+            )
+        }
+
+        return map
+    }
 }

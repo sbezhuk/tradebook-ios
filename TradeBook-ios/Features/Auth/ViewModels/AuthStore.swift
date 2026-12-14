@@ -39,6 +39,9 @@ final class AuthStore {
         do {
             currentUser = try await authService.getMe()
         } catch {
+            if error.isCancellationError {
+                return
+            }
             await authService.setToken(nil)
             currentUser = nil
         }

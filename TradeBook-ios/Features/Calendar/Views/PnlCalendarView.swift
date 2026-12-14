@@ -12,6 +12,8 @@ struct PnlCalendarView: View {
     @State private var currentYear: Int
     @State private var currentMonth: Int
     @State private var selectedDateKey: String?
+    @State private var monthTrades: [Trade] = []
+    @State private var loadedScopeKey: String?
     @State private var selectedTrade: Trade?
     @State private var editingTrade: Trade?
     @State private var closingTrade: Trade?
@@ -44,9 +46,10 @@ struct PnlCalendarView: View {
 
     var body: some View {
         let palette = TradeBookTheme.palette(for: colorScheme)
-        let statsByDate = buildDailyStatsMap()
-        let slots = CalendarHelper.buildGrid(year: currentYear, month: currentMonth, statsByDate: statsByDate)
         let monthPrefix = CalendarHelper.monthKey(year: currentYear, month: currentMonth)
+        let scopeKey = "\(accountsStore.activeAccountId ?? -1)-\(monthPrefix)"
+        let statsByDate = buildDailyStatsMap(useTradesAsPrimary: loadedScopeKey == scopeKey)
+        let slots = CalendarHelper.buildGrid(year: currentYear, month: currentMonth, statsByDate: statsByDate)
         let monthDays = statsByDate.values.filter { $0.dateKey.hasPrefix(monthPrefix) }
         let accountMap = Dictionary(uniqueKeysWithValues: accountsStore.accounts.map { ($0.id, $0) })
 
@@ -137,7 +140,9 @@ struct PnlCalendarView: View {
                     .padding(.vertical, 16)
                 }
                 .refreshable {
-                    await reloadData()
+                    await Task {
+                        await reloadData()
+                    }.value
                 }
             }
             .navigationTitle(languageManager.tr(.calendarTitle))
@@ -149,7 +154,10 @@ struct PnlCalendarView: View {
             }
         }
         .task(id: accountsStore.activeAccountId) {
-            await reloadData()
+            await analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
+        }
+        .task(id: scopeKey) {
+            await loadMonthTrades(monthKey: monthPrefix, scopeKey: scopeKey)
         }
         .onChange(of: analyticsStore.selectedMonth) { _, newValue in
             if let newValue, let parsed = CalendarHelper.parseMonthKey(newValue) {
@@ -310,7 +318,7 @@ struct PnlCalendarView: View {
     ) -> some View {
         if let dateKey = selectedDateKey {
             let dayStats = statsByDate[dateKey]
-            let dayTrades = tradesStore.trades.filter { CalendarHelper.dateKey(fromTrade: $0) == dateKey }
+            let dayTrades = monthTrades.filter { CalendarHelper.dateKey(fromTrade: $0) == dateKey }
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -406,54 +414,33 @@ struct PnlCalendarView: View {
         }
     }
 
-    private func buildDailyStatsMap() -> [String: CalendarDayStats] {
-        var map: [String: CalendarDayStats] = [:]
-
-        if let activity = analyticsStore.analytics?.dailyActivity {
-            for item in activity {
-                map[item.date] = CalendarDayStats(
-                    dateKey: item.date,
-                    pnl: item.totalPnl,
-                    tradesCount: item.tradesCount,
-                    winningTrades: item.winningTrades ?? 0,
-                    losingTrades: item.losingTrades ?? 0,
-                    winRate: item.winRate ?? 0,
-                    grossProfit: item.grossProfit ?? 0,
-                    grossLoss: item.grossLoss ?? 0
-                )
-            }
-        }
-
-        // Enhance with loaded closed trades in memory
-        let grouped = Dictionary(grouping: tradesStore.trades.filter(\.isClosed)) { trade in
-            CalendarHelper.dateKey(fromTrade: trade) ?? ""
-        }
-        for (dateKey, dayTrades) in grouped where !dateKey.isEmpty {
-            let pnlSum = dayTrades.reduce(0) { $0 + $1.pnl }
-            let wins = dayTrades.filter { $0.pnl > 0 }
-            let losses = dayTrades.filter { $0.pnl < 0 }
-            let gp = wins.reduce(0) { $0 + $1.pnl }
-            let gl = abs(losses.reduce(0) { $0 + $1.pnl })
-            let wr = dayTrades.isEmpty ? 0 : (Double(wins.count) / Double(dayTrades.count)) * 100.0
-
-            map[dateKey] = CalendarDayStats(
-                dateKey: dateKey,
-                pnl: pnlSum,
-                tradesCount: dayTrades.count,
-                winningTrades: wins.count,
-                losingTrades: losses.count,
-                winRate: wr,
-                grossProfit: gp,
-                grossLoss: gl
-            )
-        }
-
-        return map
+    private func buildDailyStatsMap(useTradesAsPrimary: Bool) -> [String: CalendarDayStats] {
+        CalendarHelper.buildDailyStatsMap(
+            dailyActivity: analyticsStore.analytics?.dailyActivity,
+            closedTradesForMonth: monthTrades,
+            useTradesAsPrimary: useTradesAsPrimary
+        )
     }
 
     private func reloadData() async {
+        let monthKey = CalendarHelper.monthKey(year: currentYear, month: currentMonth)
+        let scopeKey = "\(accountsStore.activeAccountId ?? -1)-\(monthKey)"
         async let analyticsTask: () = analyticsStore.loadAnalytics(accountId: accountsStore.activeAccountId)
-        async let tradesTask: () = tradesStore.loadTrades(accountId: accountsStore.activeAccountId)
+        async let tradesTask: () = loadMonthTrades(monthKey: monthKey, scopeKey: scopeKey)
         _ = await (analyticsTask, tradesTask)
+    }
+
+    private func loadMonthTrades(monthKey: String, scopeKey: String) async {
+        do {
+            let fetched = try await tradesStore.fetchAllTrades(
+                accountId: accountsStore.activeAccountId,
+                month: monthKey
+            )
+            guard !Task.isCancelled else { return }
+            monthTrades = fetched
+            loadedScopeKey = scopeKey
+        } catch {
+            guard !Task.isCancelled else { return }
+        }
     }
 }

@@ -60,7 +60,9 @@ struct OverviewView: View {
                     .padding(.vertical, 16)
                 }
                 .refreshable {
-                    await reloadAll()
+                    await Task {
+                        await reloadAll()
+                    }.value
                 }
             }
             .navigationTitle(languageManager.tr(.overviewTitle))
