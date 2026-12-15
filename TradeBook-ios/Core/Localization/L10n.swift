@@ -428,6 +428,8 @@ enum L10n {
         return resolved
     }
 
+    private static let missingTranslationSentinel = "__TRADEBOOK_MISSING_TRANSLATION__"
+
     static func tr(_ key: Key, language: AppLanguage? = nil) -> String {
         let lang = language ?? currentLanguage
         return bundle(for: lang.resolvedCode).localizedString(forKey: key.rawValue, value: nil, table: nil)
@@ -438,5 +440,72 @@ enum L10n {
         let format = tr(key, language: lang)
         let cArgs = arguments.map(\.cVarArg)
         return String(format: format, locale: lang.locale, arguments: cArgs)
+    }
+
+    static func errorLocalizationKey(for code: String) -> String? {
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let lowercased = trimmed.lowercased()
+        return lowercased.hasPrefix("error.") ? lowercased : "error.\(lowercased)"
+    }
+
+    static func localizedStringIfPresent(forKey rawKey: String, language: AppLanguage? = nil) -> String? {
+        let lang = language ?? currentLanguage
+        let value = bundle(for: lang.resolvedCode).localizedString(
+            forKey: rawKey,
+            value: missingTranslationSentinel,
+            table: nil
+        )
+        guard value != missingTranslationSentinel, !value.isEmpty else {
+            return nil
+        }
+        return value
+    }
+
+    static func localizedError(
+        code: String?,
+        params: [String: ErrorParamValue] = [:],
+        fallback: String,
+        language: AppLanguage? = nil
+    ) -> String {
+        guard let code,
+              let key = errorLocalizationKey(for: code),
+              let template = localizedStringIfPresent(forKey: key, language: language) else {
+            return fallback
+        }
+
+        var resolved = interpolate(template, params: params)
+
+        switch code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+        case BackendErrorCode.otpInvalid.rawValue:
+            if let remaining = params["remaining_attempts"]?.intValue,
+               remaining > 0,
+               let suffixTemplate = localizedStringIfPresent(
+                   forKey: "error.otp_invalid.attempts_remaining",
+                   language: language
+               ) {
+                resolved += " " + interpolate(suffixTemplate, params: params)
+            }
+        case BackendErrorCode.otpSendFailed.rawValue,
+             BackendErrorCode.importCsvParseError.rawValue,
+             BackendErrorCode.uploadSaveFailed.rawValue:
+            if let detailError = params["error"]?.stringValue,
+               !detailError.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                resolved += ": \(detailError)"
+            }
+        default:
+            break
+        }
+
+        return resolved
+    }
+
+    static func interpolate(_ template: String, params: [String: ErrorParamValue]) -> String {
+        guard !params.isEmpty else { return template }
+        var result = template
+        for (key, value) in params {
+            result = result.replacingOccurrences(of: "{\(key)}", with: value.stringValue)
+        }
+        return result
     }
 }

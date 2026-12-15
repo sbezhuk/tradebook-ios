@@ -4,11 +4,6 @@ extension Notification.Name {
     static let tradeBookUnauthorized = Notification.Name("tradebook.auth.unauthorized")
 }
 
-private struct BackendErrorPayload: Decodable {
-    let detail: String?
-    let message: String?
-}
-
 actor APIClient {
     private let session: URLSession
     private let tokenStorage: TokenStorage
@@ -128,21 +123,35 @@ actor APIClient {
         }
 
         if httpResponse.statusCode == 401 {
-            let serverDetail = parseErrorMessage(from: data)
+            let payload = parseErrorPayload(from: data)
             if hadToken {
                 setToken(nil)
                 await MainActor.run {
                     NotificationCenter.default.post(name: .tradeBookUnauthorized, object: nil)
                 }
-                throw APIError.unauthorized(serverDetail ?? L10n.tr(.errorSessionExpired))
+                throw APIError.unauthorized(
+                    code: payload?.code,
+                    params: payload?.params ?? [:],
+                    message: payload?.fallbackMessage ?? L10n.tr(.errorSessionExpired)
+                )
             } else {
-                throw APIError.unauthorized(serverDetail ?? L10n.tr(.errorInvalidCredentials))
+                throw APIError.unauthorized(
+                    code: payload?.code,
+                    params: payload?.params ?? [:],
+                    message: payload?.fallbackMessage ?? L10n.tr(.errorInvalidCredentials)
+                )
             }
         }
 
         guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = parseErrorMessage(from: data) ?? L10n.tr(.errorRequestStatus, httpResponse.statusCode)
-            throw APIError.serverError(statusCode: httpResponse.statusCode, message: message)
+            let payload = parseErrorPayload(from: data)
+            let message = payload?.fallbackMessage ?? L10n.tr(.errorRequestStatus, httpResponse.statusCode)
+            throw APIError.serverError(
+                statusCode: httpResponse.statusCode,
+                code: payload?.code,
+                params: payload?.params ?? [:],
+                message: message
+            )
         }
 
         if httpResponse.statusCode == 204 || data.isEmpty, Response.self == EmptyResponse.self {
@@ -156,12 +165,12 @@ actor APIClient {
         }
     }
 
-    private func parseErrorMessage(from data: Data) -> String? {
+    private func parseErrorPayload(from data: Data) -> BackendErrorPayload? {
         guard !data.isEmpty,
               let payload = try? JSONDecoder().decode(BackendErrorPayload.self, from: data) else {
             return nil
         }
-        return payload.detail ?? payload.message
+        return payload
     }
 }
 

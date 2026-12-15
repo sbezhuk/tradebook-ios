@@ -557,6 +557,214 @@ struct TradeBook_iosTests {
         #expect(store.errorMessage == L10n.tr(.errorNetwork))
         #expect(store.isLoading == false)
     }
+
+    @Test func decodesBackendErrorPayloadAndParams() throws {
+        let json = """
+        {
+          "detail": "Fallback error text",
+          "code": "RATE_LIMIT_EXCEEDED",
+          "params": {
+            "retry_after": 30,
+            "ratio": 1.5,
+            "endpoint": "/auth/login",
+            "locked": true,
+            "optional": null
+          }
+        }
+        """.data(using: .utf8)!
+
+        let payload = try JSONDecoder().decode(BackendErrorPayload.self, from: json)
+        #expect(payload.detail == "Fallback error text")
+        #expect(payload.code == "RATE_LIMIT_EXCEEDED")
+        #expect(payload.params["retry_after"] == .int(30))
+        #expect(payload.params["ratio"] == .double(1.5))
+        #expect(payload.params["endpoint"] == .string("/auth/login"))
+        #expect(payload.params["locked"] == .bool(true))
+        #expect(payload.params["optional"] == .null)
+        #expect(payload.fallbackMessage == "Fallback error text")
+    }
+
+    @Test func apiErrorLocalizesKnownCodeAndFallsBackForUnknownCode() {
+        let previous = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(previous) }
+
+        let knownError = APIError.unauthorized(
+            code: "INVALID_CREDENTIALS",
+            params: [:],
+            message: "Server fallback text"
+        )
+        #expect(knownError.errorCode == "INVALID_CREDENTIALS")
+
+        L10n.setCurrentLanguage(.uk)
+        #expect(knownError.errorDescription == "Невірний логін або пароль")
+
+        L10n.setCurrentLanguage(.en)
+        #expect(knownError.errorDescription == "Invalid username or password")
+
+        let unknownError = APIError.serverError(
+            statusCode: 400,
+            code: "SOME_UNMAPPED_BACKEND_CODE",
+            params: ["field": .string("symbol")],
+            message: "Server fallback text"
+        )
+        #expect(unknownError.errorDescription == "Server fallback text")
+
+        let interpolated = L10n.interpolate(
+            "Мінімальна довжина {min_length} символів для {field}",
+            params: ["min_length": .int(8), "field": .string("password")]
+        )
+        #expect(interpolated == "Мінімальна довжина 8 символів для password")
+    }
+
+    @Test func apiClientParsesStructuredErrorCodeAndLocalizes() async {
+        let previous = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(previous) }
+        L10n.setCurrentLanguage(.uk)
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockErrorURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let client = APIClient(session: session, tokenStorage: InMemoryTokenStorage())
+
+        MockErrorURLProtocol.nextResponse = (
+            statusCode: 401,
+            data: """
+            {
+              "detail": "Invalid credentials",
+              "code": "INVALID_CREDENTIALS",
+              "params": {}
+            }
+            """.data(using: .utf8)!
+        )
+
+        do {
+            let _: EmptyDecodableForTest = try await client.get("/auth/me")
+            Issue.record("Expected APIError.unauthorized to be thrown")
+        } catch let error as APIError {
+            #expect(error.errorCode == "INVALID_CREDENTIALS")
+            #expect(error.errorDescription == "Невірний логін або пароль")
+        } catch {
+            Issue.record("Unexpected error type: \(error)")
+        }
+
+        MockErrorURLProtocol.nextResponse = (
+            statusCode: 422,
+            data: """
+            {
+              "detail": "Backward compatible detail",
+              "code": "UNKNOWN_VALIDATION_CODE",
+              "params": { "min_length": 6 }
+            }
+            """.data(using: .utf8)!
+        )
+
+        do {
+            let _: EmptyDecodableForTest = try await client.get("/trades")
+            Issue.record("Expected APIError.serverError to be thrown")
+        } catch let error as APIError {
+            #expect(error.errorCode == "UNKNOWN_VALIDATION_CODE")
+            #expect(error.errorDescription == "Backward compatible detail")
+        } catch {
+            Issue.record("Unexpected error type: \(error)")
+        }
+    }
+
+    @Test func allBackendErrorCodesResolveInEnglishAndUkrainian() {
+        let previous = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(previous) }
+
+        for errorCode in BackendErrorCode.allCases {
+            for language in [AppLanguage.en, AppLanguage.uk] {
+                let resolved = L10n.localizedError(
+                    code: errorCode.rawValue,
+                    params: [:],
+                    fallback: "__FALLBACK__",
+                    language: language
+                )
+                #expect(resolved != "__FALLBACK__", "Missing localization for \(errorCode.rawValue) in \(language.resolvedCode)")
+                #expect(!resolved.isEmpty, "Empty localization for \(errorCode.rawValue) in \(language.resolvedCode)")
+            }
+        }
+    }
+
+    @Test func backendErrorCodesInterpolateParamsAndConditionalSuffixes() {
+        let previous = L10n.currentLanguage
+        defer { L10n.setCurrentLanguage(previous) }
+
+        let rateLimitedUk = L10n.localizedError(
+            code: BackendErrorCode.otpRateLimited.rawValue,
+            params: ["seconds": .int(45)],
+            fallback: "fallback",
+            language: .uk
+        )
+        #expect(rateLimitedUk == "Зачекайте ще 45 секунд перед повторним запитом коду.")
+
+        let rateLimitedEn = L10n.localizedError(
+            code: BackendErrorCode.otpRateLimited.rawValue,
+            params: ["seconds": .int(45)],
+            fallback: "fallback",
+            language: .en
+        )
+        #expect(rateLimitedEn == "Please wait 45 seconds before requesting a new code.")
+
+        let otpInvalidWithAttempts = L10n.localizedError(
+            code: BackendErrorCode.otpInvalid.rawValue,
+            params: ["remaining_attempts": .int(2)],
+            fallback: "fallback",
+            language: .uk
+        )
+        #expect(otpInvalidWithAttempts == "Невірний код підтвердження. Залишилось спроб: 2.")
+
+        let otpInvalidNoAttempts = L10n.localizedError(
+            code: BackendErrorCode.otpInvalid.rawValue,
+            params: [:],
+            fallback: "fallback",
+            language: .en
+        )
+        #expect(otpInvalidNoAttempts == "Invalid verification code.")
+
+        let otpSendFailedWithErr = L10n.localizedError(
+            code: BackendErrorCode.otpSendFailed.rawValue,
+            params: ["error": .string("SMTP timeout")],
+            fallback: "fallback",
+            language: .uk
+        )
+        #expect(otpSendFailedWithErr == "Не вдалося надіслати код на пошту: SMTP timeout")
+
+        let otpSendFailedNoErr = L10n.localizedError(
+            code: BackendErrorCode.otpSendFailed.rawValue,
+            params: [:],
+            fallback: "fallback",
+            language: .uk
+        )
+        #expect(otpSendFailedNoErr == "Не вдалося надіслати код на пошту")
+
+        let missingCols = L10n.localizedError(
+            code: BackendErrorCode.importCsvMissingColumns.rawValue,
+            params: ["columns": .string("time, coin")],
+            fallback: "fallback",
+            language: .en
+        )
+        #expect(missingCols == "Invalid Hyperliquid file format. Missing columns: time, coin")
+    }
+
+    @Test func decodesPydanticValidationArrayDetailFallback() throws {
+        let json = """
+        {
+          "detail": [
+            {
+              "loc": ["body", "email"],
+              "msg": "value is not a valid email address",
+              "type": "value_error"
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let payload = try JSONDecoder().decode(BackendErrorPayload.self, from: json)
+        #expect(payload.code == nil)
+        #expect(payload.fallbackMessage == "value is not a valid email address")
+    }
 }
 
 @MainActor
@@ -820,4 +1028,34 @@ private final class FailingAnalyticsService: AnalyticsServiceProtocol, @unchecke
     func getAnalytics(month: String?, accountId: Int?) async throws -> AnalyticsResponse {
         throw errorToThrow
     }
+}
+
+private struct EmptyDecodableForTest: Decodable {}
+
+private final class InMemoryTokenStorage: TokenStorage, @unchecked Sendable {
+    private var token: String?
+    func saveToken(_ token: String) { self.token = token }
+    func loadToken() -> String? { token }
+    func deleteToken() { token = nil }
+}
+
+private final class MockErrorURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var nextResponse: (statusCode: Int, data: Data) = (200, Data())
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let response = HTTPURLResponse(
+            url: request.url ?? URL(string: "https://example.com")!,
+            statusCode: Self.nextResponse.statusCode,
+            httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Self.nextResponse.data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
