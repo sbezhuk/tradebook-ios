@@ -48,6 +48,7 @@ enum TradeStatus: String, CaseIterable, Identifiable, Codable, Sendable {
     case open = "OPEN"
     case closed = "CLOSED"
     case cancelled = "CANCELLED"
+    case planned = "PLANNED"
 
     var id: String { rawValue }
 
@@ -56,6 +57,7 @@ enum TradeStatus: String, CaseIterable, Identifiable, Codable, Sendable {
         case .open: return .tradeStatusOpen
         case .closed: return .tradeStatusClosed
         case .cancelled: return .tradeStatusCancelled
+        case .planned: return .tradeStatusPlanned
         }
     }
 
@@ -125,6 +127,10 @@ struct Trade: Codable, Identifiable, Equatable, Hashable, Sendable {
 
     var isClosed: Bool {
         status.uppercased() == "CLOSED"
+    }
+
+    var isPlanned: Bool {
+        status.uppercased() == "PLANNED"
     }
 
     var marketTitle: String {

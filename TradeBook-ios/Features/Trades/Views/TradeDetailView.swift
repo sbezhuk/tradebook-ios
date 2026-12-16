@@ -25,10 +25,13 @@ struct TradeDetailView: View {
         let isLoss = trade.pnl < 0
         let pnlColor: Color = {
             if trade.isOpen { return palette.warningText }
+            if trade.isPlanned { return palette.accent }
             if isWin { return palette.accent }
             if isLoss { return Color(hex: 0xFB7185) }
             return palette.secondaryText
         }()
+        let statusTextColor: Color = trade.isOpen ? palette.warningText : (trade.isPlanned ? palette.accent : palette.secondaryText)
+        let statusBgColor: Color = trade.isOpen ? palette.warningBackground : (trade.isPlanned ? palette.accentSoftBackground : palette.glassSurfaceSubtle)
 
         NavigationStack {
             ZStack {
@@ -62,11 +65,11 @@ struct TradeDetailView: View {
 
                                     Text(trade.statusTitle)
                                         .font(TradeTypography.badge)
-                                        .foregroundStyle(trade.isOpen ? palette.warningText : palette.secondaryText)
+                                        .foregroundStyle(statusTextColor)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
                                         .background(
-                                            trade.isOpen ? palette.warningBackground : palette.glassSurfaceSubtle,
+                                            statusBgColor,
                                             in: Capsule()
                                         )
                                 }
@@ -100,12 +103,16 @@ struct TradeDetailView: View {
                                     .font(TradeTypography.label)
                                     .foregroundStyle(palette.mutedText)
 
-                                Text(trade.isOpen ? languageManager.tr(.tradeDetailPositionOpen) : TradeFormatters.signedCurrency(trade.pnl))
+                                Text(
+                                    trade.isOpen
+                                        ? languageManager.tr(.tradeDetailPositionOpen)
+                                        : (trade.isPlanned ? languageManager.tr(.tradeDetailPositionPlanned) : TradeFormatters.signedCurrency(trade.pnl))
+                                )
                                     .font(TradeTypography.heroNumber)
                                     .foregroundStyle(pnlColor)
                             }
 
-                            if !trade.isOpen {
+                            if !trade.isOpen && !trade.isPlanned {
                                 HStack(spacing: 16) {
                                     resultMetric(
                                         title: languageManager.tr(.tradeDetailRoi),
@@ -321,6 +328,9 @@ struct TradeDetailView: View {
     }
 
     private var durationText: String {
+        if trade.isPlanned {
+            return languageManager.tr(.tradeDetailDurationPlanned)
+        }
         guard let start = TradeDateFormatter.parse(trade.entryDate),
               let end = TradeDateFormatter.parse(trade.exitDate) else {
             return languageManager.tr(.tradeDetailDurationInProgress)

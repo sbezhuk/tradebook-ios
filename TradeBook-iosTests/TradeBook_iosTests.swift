@@ -192,8 +192,57 @@ struct TradeBook_iosTests {
         #expect(trade.symbol == "BTC/USDT")
         #expect(trade.isLong == true)
         #expect(trade.isClosed == true)
+        #expect(trade.isPlanned == false)
         #expect(trade.tagList == ["breakout", "trend"])
         #expect(TradeDateFormatter.parse(trade.entryDate) != nil)
+    }
+
+    @Test func decodesPlannedTradeStatus() throws {
+        let json = """
+        {
+          "id": 102,
+          "user_id": 1,
+          "account_id": 10,
+          "symbol": "ETH/USDT",
+          "market": "CRYPTO",
+          "direction": "LONG",
+          "status": "PLANNED",
+          "entry_date": "2026-12-16T10:00:00Z",
+          "exit_date": null,
+          "entry_price": 3200.0,
+          "exit_price": null,
+          "quantity": 1.5,
+          "stop_loss": 3100.0,
+          "take_profit": 3500.0,
+          "fees": 0.0,
+          "funding": 0.0,
+          "pnl": 0.0,
+          "pnl_percentage": 0.0,
+          "r_multiple": null,
+          "tags": "limit",
+          "setup_notes": "Limit buy at support",
+          "post_trade_notes": null,
+          "discipline_rating": 5,
+          "followed_rules": true,
+          "chart_url": null,
+          "created_at": "2026-12-16T10:00:00Z",
+          "updated_at": "2026-12-16T10:00:00Z"
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let trade = try decoder.decode(Trade.self, from: json)
+
+        #expect(trade.isPlanned == true)
+        #expect(trade.isOpen == false)
+        #expect(trade.isClosed == false)
+        #expect(trade.exitPrice == nil)
+        #expect(trade.exitDate == nil)
+        #expect(trade.rMultiple == nil)
+        #expect(trade.pnl == 0.0)
+        #expect(TradeStatus.planned.rawValue == "PLANNED")
+        #expect(TradeStatus.allCases.contains(.planned))
     }
 
     @MainActor
@@ -435,6 +484,7 @@ struct TradeBook_iosTests {
         #expect(manager.tr(.profileLogout) == "Вийти з акаунту")
         #expect(MainTab.profile.title == "Профіль")
         #expect(TradeStatus.open.title == "Відкрита")
+        #expect(TradeStatus.planned.title == "Запланована")
         #expect(APIError.invalidURL.errorDescription == "Некоректна адреса сервера")
 
         manager.language = .en
@@ -442,6 +492,7 @@ struct TradeBook_iosTests {
         #expect(manager.tr(.profileLogout) == "Sign Out")
         #expect(MainTab.profile.title == "Profile")
         #expect(TradeStatus.open.title == "Open")
+        #expect(TradeStatus.planned.title == "Planned")
         #expect(APIError.invalidURL.errorDescription == "Invalid server URL")
     }
 

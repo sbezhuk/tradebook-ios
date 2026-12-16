@@ -196,6 +196,22 @@ struct TradeFormSheet: View {
                                     options: TradeStatus.allCases,
                                     selection: $status
                                 ) { languageManager.tr($0.titleKey) }
+
+                                if status == .planned {
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Image(systemName: "info.circle.fill")
+                                            .font(.caption)
+                                            .foregroundStyle(palette.accent)
+                                            .padding(.top, 1)
+                                        Text(languageManager.tr(.tradeFormStatusPlannedHint))
+                                            .font(TradeTypography.caption)
+                                            .foregroundStyle(palette.secondaryText)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .padding(10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(palette.accentSoftBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
@@ -254,7 +270,7 @@ struct TradeFormSheet: View {
                                 )
                             }
 
-                            if status == .closed || !exitPriceText.isEmpty {
+                            if status == .closed || (status != .planned && !exitPriceText.isEmpty) {
                                 GlassTextField(
                                     label: languageManager.tr(.tradeFormExitPrice),
                                     placeholder: "0.00",
@@ -514,7 +530,7 @@ struct TradeFormSheet: View {
             return
         }
 
-        let exitPrice = parseDecimal(exitPriceText)
+        let exitPrice = status == .planned ? nil : parseDecimal(exitPriceText)
         if status == .closed && exitPrice == nil && parseDecimal(manualPnlText) == nil {
             errorMessage = languageManager.tr(.tradeFormErrorExitOrPnl)
             return
@@ -530,7 +546,7 @@ struct TradeFormSheet: View {
         let takeProfit = parseDecimal(takeProfitText)
         let fees = max(0, parseDecimal(feesText) ?? 0)
         let funding = parseDecimal(fundingText) ?? 0
-        let manualPnl = parseDecimal(manualPnlText)
+        let manualPnl = status == .closed ? parseDecimal(manualPnlText) : nil
         let cleanSetup = setupNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanPost = postTradeNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanChart = chartUrl.trimmingCharacters(in: .whitespacesAndNewlines)

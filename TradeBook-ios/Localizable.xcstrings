@@ -3512,13 +3512,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED"
+            "value": "Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED, PLANNED"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Невірний статус угоди. Доступно: OPEN, CLOSED, CANCELLED"
+            "value": "Невірний статус угоди. Доступно: OPEN, CLOSED, CANCELLED, PLANNED"
           }
         }
       }
@@ -5104,6 +5104,23 @@
         }
       }
     },
+    "trade.detail.duration.planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit Order"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лімітний ордер"
+          }
+        }
+      }
+    },
     "trade.detail.duration.zero": {
       "extractionState": "manual",
       "localizations": {
@@ -5253,6 +5270,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Позиція відкрита"
+          }
+        }
+      }
+    },
+    "trade.detail.position_planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned (limit order)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запланована (лімітний ордер)"
           }
         }
       }
@@ -5937,6 +5971,23 @@
         }
       }
     },
+    "trade.form.status.planned_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit order: not counted in statistics, balance, or open trades until executed."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лімітний ордер: угода не враховується у статистику, баланс та відкриті угоди до виконання."
+          }
+        }
+      }
+    },
     "trade.form.stop_loss": {
       "extractionState": "manual",
       "localizations": {
@@ -6277,6 +6328,23 @@
         }
       }
     },
+    "trade.status.planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запланована"
+          }
+        }
+      }
+    },
     "trades.add_button": {
       "extractionState": "manual",
       "localizations": {
@@ -6443,6 +6511,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "в процесі"
+          }
+        }
+      }
+    },
+    "trades.row.limit_order": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limit order"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ліміт ордер"
           }
         }
       }

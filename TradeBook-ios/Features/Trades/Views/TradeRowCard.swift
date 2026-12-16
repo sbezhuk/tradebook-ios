@@ -13,6 +13,7 @@ struct TradeRowCard: View {
         let isLoss = trade.pnl < 0
         let pnlColor: Color = {
             if trade.isOpen { return palette.warningText }
+            if trade.isPlanned { return palette.accent }
             if isWin { return palette.accent }
             if isLoss { return Color(hex: 0xFB7185) }
             return palette.secondaryText
@@ -36,6 +37,13 @@ struct TradeRowCard: View {
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background(palette.warningBackground, in: Capsule())
+                        } else if trade.isPlanned {
+                            Text(languageManager.tr(.tradeStatusPlanned))
+                                .font(TradeTypography.badge)
+                                .foregroundStyle(palette.accent)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(palette.accentSoftBackground, in: Capsule())
                         } else if trade.status.uppercased() == "CANCELLED" {
                             Text(languageManager.tr(.tradeStatusCancelled))
                                 .font(TradeTypography.badge)
@@ -68,6 +76,10 @@ struct TradeRowCard: View {
                         Text(languageManager.tr(.tradesRowInProgress))
                             .font(TradeTypography.numericSmall)
                             .foregroundStyle(palette.warningText)
+                    } else if trade.isPlanned {
+                        Text(languageManager.tr(.tradesRowLimitOrder))
+                            .font(TradeTypography.numericSmall)
+                            .foregroundStyle(palette.accent)
                     } else {
                         Text(TradeFormatters.signedCurrency(trade.pnl))
                             .font(TradeTypography.numericValue)

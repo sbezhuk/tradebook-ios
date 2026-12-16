@@ -209,6 +209,7 @@ struct PsychologyView: View {
         let post = trade.postTradeNotes?.trimmingCharacters(in: .whitespacesAndNewlines)
         let pnlColor: Color = {
             if trade.isOpen { return palette.warningText }
+            if trade.isPlanned { return palette.accent }
             if trade.pnl > 0 { return palette.accent }
             if trade.pnl < 0 { return Color(hex: 0xFB7185) }
             return palette.secondaryText
@@ -250,7 +251,11 @@ struct PsychologyView: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(trade.isOpen ? languageManager.tr(.tradeStatusOpen) : TradeFormatters.signedCurrency(trade.pnl))
+                    Text(
+                        trade.isOpen
+                            ? languageManager.tr(.tradeStatusOpen)
+                            : (trade.isPlanned ? languageManager.tr(.tradeStatusPlanned) : TradeFormatters.signedCurrency(trade.pnl))
+                    )
                         .font(TradeTypography.numericSmall.weight(.bold))
                         .foregroundStyle(pnlColor)
 

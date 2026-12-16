@@ -325,8 +325,11 @@ struct GlassSegmentedPicker<Option: Hashable & Identifiable>: View {
                 } label: {
                     Text(titleProvider(option))
                         .font(TradeTypography.label.weight(isSelected ? .semibold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(isSelected ? palette.accentText : palette.secondaryText)
                         .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 4)
                         .padding(.vertical, 8)
                         .background {
                             if isSelected {
