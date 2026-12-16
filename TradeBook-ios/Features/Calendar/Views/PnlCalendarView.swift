@@ -208,9 +208,11 @@ struct PnlCalendarView: View {
     private func monthSummaryStrip(monthDays: [CalendarDayStats], palette: TradeBookTheme.Palette) -> some View {
         let totalPnl = monthDays.reduce(0) { $0 + $1.pnl }
         let totalTrades = monthDays.reduce(0) { $0 + $1.tradesCount }
-        let winDays = monthDays.filter { $0.pnl > 0 }.count
-        let lossDays = monthDays.filter { $0.pnl < 0 }.count
-        let pnlColor = totalPnl >= 0 ? palette.accent : Color(hex: 0xFB7185)
+        let winDays = monthDays.filter { $0.pnl >= 0.005 }.count
+        let lossDays = monthDays.filter { $0.pnl <= -0.005 }.count
+        let pnlColor = abs(totalPnl) < 0.005
+            ? palette.secondaryText
+            : (totalPnl > 0 ? palette.accent : Color(hex: 0xFB7185))
 
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -251,22 +253,22 @@ struct PnlCalendarView: View {
             let stats = slot.stats
             let isSelected = selectedDateKey == dateKey
             let hasTrades = (stats?.tradesCount ?? 0) > 0
-            let isWin = (stats?.pnl ?? 0) > 0
-            let isLoss = (stats?.pnl ?? 0) < 0
+            let pnl = stats?.pnl ?? 0
+            let isZeroPnl = abs(pnl) < 0.005
+            let isWin = hasTrades && !isZeroPnl && pnl > 0
+            let isLoss = hasTrades && !isZeroPnl && pnl < 0
 
             let cellBg: Color = {
-                if !hasTrades { return palette.inputBackground.opacity(0.45) }
                 if isWin { return palette.accentSoftBackground }
                 if isLoss { return Color(hex: 0xF43F5E).opacity(0.12) }
-                return palette.inputBackground
+                return palette.inputBackground.opacity(0.45)
             }()
 
             let borderColor: Color = {
                 if isSelected { return palette.accent }
                 if slot.isToday { return palette.accent.opacity(0.55) }
-                if hasTrades {
-                    return isWin ? palette.accentSoftBorder : Color(hex: 0xF43F5E).opacity(0.22)
-                }
+                if isWin { return palette.accentSoftBorder }
+                if isLoss { return Color(hex: 0xF43F5E).opacity(0.22) }
                 return palette.inputBorder.opacity(0.5)
             }()
 
@@ -336,9 +338,12 @@ struct PnlCalendarView: View {
                     Spacer()
 
                     if let dayStats {
+                        let dayPnlColor = abs(dayStats.pnl) < 0.005
+                            ? palette.secondaryText
+                            : (dayStats.pnl > 0 ? palette.accent : Color(hex: 0xFB7185))
                         Text(TradeFormatters.signedCurrency(dayStats.pnl))
                             .font(TradeTypography.numericLarge)
-                            .foregroundStyle(dayStats.pnl >= 0 ? palette.accent : Color(hex: 0xFB7185))
+                            .foregroundStyle(dayPnlColor)
                     }
                 }
 

@@ -110,8 +110,11 @@ enum CalendarHelper {
     }
 
     static func formatCompactCellPnl(_ value: Double) -> String {
-        let sign = value > 0 ? "+" : (value < 0 ? "-" : "")
-        let absVal = abs(value)
+        let normalized = abs(value) < 0.005 ? 0 : value
+        guard normalized != 0 else { return "$0" }
+
+        let sign = normalized > 0 ? "+" : "-"
+        let absVal = abs(normalized)
 
         if absVal >= 100_000 {
             return String(format: "%@$%.0fk", sign, absVal / 1000)
@@ -119,13 +122,10 @@ enum CalendarHelper {
             return String(format: "%@$%.1fk", sign, absVal / 1000)
         } else if absVal >= 100 {
             return String(format: "%@$%.0f", sign, absVal.rounded())
-        } else if absVal > 0 {
-            if absVal.truncatingRemainder(dividingBy: 1) == 0 {
-                return String(format: "%@$%.0f", sign, absVal)
-            }
-            return String(format: "%@$%.2f", sign, absVal)
+        } else if absVal.truncatingRemainder(dividingBy: 1) == 0 {
+            return String(format: "%@$%.0f", sign, absVal)
         }
-        return "$0"
+        return String(format: "%@$%.2f", sign, absVal)
     }
 
     static func buildGrid(

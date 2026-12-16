@@ -275,9 +275,14 @@ enum TradeFormatters {
     }
 
     static func signedCurrency(_ value: Double) -> String {
-        let prefix = value >= 0 ? "+" : "-"
-        let formatted = currencyFormatter.string(from: NSNumber(value: abs(value))) ?? String(format: "$%.2f", abs(value))
-        return "\(prefix)\(formatted)"
+        let normalized = abs(value) < 0.005 ? 0 : value
+        let formatted = currencyFormatter.string(from: NSNumber(value: abs(normalized))) ?? String(format: "$%.2f", abs(normalized))
+        if normalized > 0 {
+            return "+\(formatted)"
+        } else if normalized < 0 {
+            return "-\(formatted)"
+        }
+        return formatted
     }
 
     static func price(_ value: Double) -> String {
