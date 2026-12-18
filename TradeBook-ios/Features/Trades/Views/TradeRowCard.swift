@@ -111,6 +111,8 @@ struct TradeRowCard: View {
 
                 if let r = trade.rMultiple {
                     rMultipleBadge(r, palette: palette)
+                } else {
+                    rMultiplePlaceholder(palette: palette)
                 }
             }
         }
@@ -154,6 +156,18 @@ struct TradeRowCard: View {
                         .frame(width: 34 * progress, height: 4)
                 }
             }
+        }
+    }
+
+    private func rMultiplePlaceholder(palette: TradeBookTheme.Palette) -> some View {
+        HStack(spacing: 6) {
+            Text("— R")
+                .font(.caption.monospacedDigit().weight(.medium))
+                .foregroundStyle(palette.mutedText)
+
+            Capsule()
+                .fill(palette.glassSurfaceSubtle)
+                .frame(width: 34, height: 4)
         }
     }
 }
