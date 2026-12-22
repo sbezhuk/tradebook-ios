@@ -5620,19 +5620,19 @@
         }
       }
     },
-    "trade.form.error.exit_or_pnl" : {
+    "trade.form.error.exit_price" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For a closed trade, enter exit price or manual PnL"
+            "value" : "For a closed trade, enter a valid exit price"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для закритої угоди вкажіть ціну виходу або ручний PnL"
+            "value" : "Для закритої угоди вкажіть коректну ціну виходу"
           }
         }
       }
@@ -5752,40 +5752,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фандінг ($)"
-          }
-        }
-      }
-    },
-    "trade.form.manual_pnl" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manual PnL (optional)"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ручний PnL (необовʼязково)"
-          }
-        }
-      }
-    },
-    "trade.form.manual_pnl_placeholder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto-calculate from prices"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Авторозрахунок за цінами"
           }
         }
       }

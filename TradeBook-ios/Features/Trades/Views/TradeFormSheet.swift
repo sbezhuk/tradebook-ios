@@ -23,7 +23,6 @@ struct TradeFormSheet: View {
     @State private var takeProfitText = ""
     @State private var feesText = "0"
     @State private var fundingText = "0"
-    @State private var manualPnlText = ""
     @State private var entryDate = Date()
     @State private var exitDate = Date()
     @State private var tagsText = ""
@@ -71,7 +70,6 @@ struct TradeFormSheet: View {
             _takeProfitText = State(initialValue: trade.takeProfit.map(Self.formatNumber) ?? "")
             _feesText = State(initialValue: Self.formatNumber(trade.fees))
             _fundingText = State(initialValue: Self.formatNumber(trade.funding ?? 0))
-            _manualPnlText = State(initialValue: "")
             _entryDate = State(initialValue: TradeDateFormatter.parse(trade.entryDate) ?? Date())
             _exitDate = State(initialValue: TradeDateFormatter.parse(trade.exitDate) ?? Date())
             _tagsText = State(initialValue: trade.tags ?? "")
@@ -316,16 +314,6 @@ struct TradeFormSheet: View {
                                 )
                             }
 
-                            if status == .closed {
-                                GlassTextField(
-                                    label: languageManager.tr(.tradeFormManualPnl),
-                                    placeholder: languageManager.tr(.tradeFormManualPnlPlaceholder),
-                                    systemImage: "dollarsign.circle",
-                                    text: $manualPnlText,
-                                    keyboardType: .numbersAndPunctuation
-                                )
-                            }
-
                             GlassDateField(
                                 label: languageManager.tr(.tradeFormEntryDate),
                                 systemImage: "calendar",
@@ -531,9 +519,11 @@ struct TradeFormSheet: View {
         }
 
         let exitPrice = status == .planned ? nil : parseDecimal(exitPriceText)
-        if status == .closed && exitPrice == nil && parseDecimal(manualPnlText) == nil {
-            errorMessage = languageManager.tr(.tradeFormErrorExitOrPnl)
-            return
+        if status == .closed {
+            guard let exitPrice, exitPrice >= 0 else {
+                errorMessage = languageManager.tr(.tradeFormErrorExitPrice)
+                return
+            }
         }
 
         errorMessage = nil
@@ -546,7 +536,6 @@ struct TradeFormSheet: View {
         let takeProfit = parseDecimal(takeProfitText)
         let fees = max(0, parseDecimal(feesText) ?? 0)
         let funding = parseDecimal(fundingText) ?? 0
-        let manualPnl = status == .closed ? parseDecimal(manualPnlText) : nil
         let cleanSetup = setupNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanPost = postTradeNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanChart = chartUrl.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -568,7 +557,6 @@ struct TradeFormSheet: View {
                     takeProfit: takeProfit,
                     fees: fees,
                     funding: funding,
-                    pnl: manualPnl,
                     tags: tagsText.trimmingCharacters(in: .whitespacesAndNewlines),
                     setupNotes: cleanSetup.isEmpty ? nil : cleanSetup,
                     postTradeNotes: cleanPost.isEmpty ? nil : cleanPost,
@@ -593,7 +581,6 @@ struct TradeFormSheet: View {
                     takeProfit: takeProfit,
                     fees: fees,
                     funding: funding,
-                    pnl: manualPnl,
                     tags: tagsText.trimmingCharacters(in: .whitespacesAndNewlines),
                     setupNotes: cleanSetup.isEmpty ? nil : cleanSetup,
                     postTradeNotes: cleanPost.isEmpty ? nil : cleanPost,

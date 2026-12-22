@@ -375,8 +375,6 @@ enum L10n {
         case tradeFormTakeProfit = "trade.form.take_profit"
         case tradeFormFees = "trade.form.fees"
         case tradeFormFunding = "trade.form.funding"
-        case tradeFormManualPnl = "trade.form.manual_pnl"
-        case tradeFormManualPnlPlaceholder = "trade.form.manual_pnl_placeholder"
         case tradeFormEntryDate = "trade.form.entry_date"
         case tradeFormExitDate = "trade.form.exit_date"
         case tradeFormSectionPsychology = "trade.form.section.psychology"
@@ -394,7 +392,7 @@ enum L10n {
         case tradeFormErrorSymbol = "trade.form.error.symbol"
         case tradeFormErrorEntryPrice = "trade.form.error.entry_price"
         case tradeFormErrorQuantity = "trade.form.error.quantity"
-        case tradeFormErrorExitOrPnl = "trade.form.error.exit_or_pnl"
+        case tradeFormErrorExitPrice = "trade.form.error.exit_price"
     }
 
     private static let languageLock = OSAllocatedUnfairLock<AppLanguage>(

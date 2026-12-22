@@ -825,6 +825,69 @@ struct TradeBook_iosTests {
         #expect(payload.code == nil)
         #expect(payload.fallbackMessage == "value is not a valid email address")
     }
+
+    @Test func tradeRequestsOmitManualPnlField() throws {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+
+        let createRequest = TradeCreateRequest(
+            accountId: 1,
+            symbol: "BTC/USDT",
+            market: MarketType.crypto.rawValue,
+            direction: DirectionType.long.rawValue,
+            status: TradeStatus.closed.rawValue,
+            entryDate: "2026-12-22T10:00:00Z",
+            exitDate: "2026-12-22T12:00:00Z",
+            entryPrice: 95000,
+            exitPrice: 96000,
+            quantity: 0.1,
+            stopLoss: nil,
+            takeProfit: nil,
+            fees: 2.5,
+            funding: -0.75,
+            tags: "",
+            setupNotes: nil,
+            postTradeNotes: nil,
+            disciplineRating: 5,
+            followedRules: true,
+            chartUrl: nil
+        )
+        let createObject = try JSONSerialization.jsonObject(with: encoder.encode(createRequest)) as? [String: Any]
+        #expect(createObject?["pnl"] == nil)
+        #expect(createObject?["entry_price"] as? Double == 95000)
+        #expect(createObject?["exit_price"] as? Double == 96000)
+        #expect(createObject?["fees"] as? Double == 2.5)
+        #expect(createObject?["funding"] as? Double == -0.75)
+
+        let updateRequest = TradeUpdateRequest(
+            accountId: 1,
+            symbol: "BTC/USDT",
+            market: MarketType.crypto.rawValue,
+            direction: DirectionType.long.rawValue,
+            status: TradeStatus.closed.rawValue,
+            entryDate: "2026-12-22T10:00:00Z",
+            exitDate: "2026-12-22T12:00:00Z",
+            entryPrice: 95000,
+            exitPrice: 96000,
+            quantity: 0.1,
+            stopLoss: nil,
+            takeProfit: nil,
+            fees: 2.5,
+            funding: -0.75,
+            tags: "",
+            setupNotes: nil,
+            postTradeNotes: nil,
+            disciplineRating: 5,
+            followedRules: true,
+            chartUrl: nil
+        )
+        let updateObject = try JSONSerialization.jsonObject(with: encoder.encode(updateRequest)) as? [String: Any]
+        #expect(updateObject?["pnl"] == nil)
+        #expect(updateObject?["entry_price"] as? Double == 95000)
+        #expect(updateObject?["exit_price"] as? Double == 96000)
+        #expect(updateObject?["fees"] as? Double == 2.5)
+        #expect(updateObject?["funding"] as? Double == -0.75)
+    }
 }
 
 @MainActor

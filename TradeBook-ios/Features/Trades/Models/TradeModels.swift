@@ -190,7 +190,6 @@ struct TradeCreateRequest: Encodable, Sendable {
     let takeProfit: Double?
     let fees: Double
     let funding: Double
-    let pnl: Double?
     let tags: String
     let setupNotes: String?
     let postTradeNotes: String?
@@ -214,7 +213,6 @@ struct TradeUpdateRequest: Encodable, Sendable {
     let takeProfit: Double?
     let fees: Double?
     let funding: Double?
-    let pnl: Double?
     let tags: String?
     let setupNotes: String?
     let postTradeNotes: String?
